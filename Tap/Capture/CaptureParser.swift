@@ -245,7 +245,9 @@ enum CaptureParser {
             var searchEnd = lowered.endIndex
             while let r = lowered.range(of: name, options: .backwards, range: lowered.startIndex..<searchEnd) {
                 if isWordBounded(r, in: lowered) {
-                    if bestMatch == nil || r.lowerBound > bestMatch!.1.lowerBound {
+                    // Same start → the longer name wins ("Home Office" over "Home").
+                    if bestMatch == nil || r.lowerBound > bestMatch!.1.lowerBound
+                        || (r.lowerBound == bestMatch!.1.lowerBound && r.upperBound > bestMatch!.1.upperBound) {
                         bestMatch = (place, r)
                     }
                     break

@@ -23,6 +23,7 @@
 		8E1F366FAF793069D70CE819 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 10B8334FCCB3F1C383A913F2 /* Assets.xcassets */; };
 		8FA89952F619DE32EA867096 /* SavedPlacesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AD10749ACF6DD25816EB399 /* SavedPlacesView.swift */; };
 		937B03AB518CA53AAB454135 /* tap-urgent.caf in Resources */ = {isa = PBXBuildFile; fileRef = E418E627F79C537B0B557543 /* tap-urgent.caf */; };
+		AC0A36B6CC35947C9EBF86BA /* CaptureParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDD89E31AB23E872F9C6B393 /* CaptureParserTests.swift */; };
 		AEDFA9FE77EFB8030A408C55 /* SavedPlace.swift in Sources */ = {isa = PBXBuildFile; fileRef = D71A25B88A9EDF68ACFF24FC /* SavedPlace.swift */; };
 		CD4B2A340A53AE16C871FE5C /* tap-chime.caf in Resources */ = {isa = PBXBuildFile; fileRef = A7BC1EE2375096A19026E942 /* tap-chime.caf */; };
 		D05135105742A48073CBBB89 /* ReminderDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6BE5375BC66761D40169ABA /* ReminderDetailView.swift */; };
@@ -31,10 +32,18 @@
 		E2CBC46260F0CBD903007158 /* CaptureParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B129CEC37CA06D344308F89 /* CaptureParser.swift */; };
 		EA9EA161F87E68D2AFDA06ED /* RaceCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6BF5A0D0B7FA76CAC76D5B4 /* RaceCoordinator.swift */; };
 		F0929070B1458E0CD4818E43 /* NotificationDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32D4DEE62C325FBCD7267302 /* NotificationDelegate.swift */; };
+		F2C5A4D41E5E94590D0483CC /* SchedulingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35DA4B432DC0ADF7BF012A4E /* SchedulingTests.swift */; };
 		F91CA74237B0BE4173C2251C /* PlaceEditView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6133754D070CF029691B2D57 /* PlaceEditView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		6179873C3F62EB5C150C8371 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A556FF4017413E9FCD57C905 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A061BB0CACD0836AF3A4D360;
+			remoteInfo = Tap;
+		};
 		B5F2C130B8412866559EE7F8 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = A556FF4017413E9FCD57C905 /* Project object */;
@@ -73,10 +82,12 @@
 		1B129CEC37CA06D344308F89 /* CaptureParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureParser.swift; sourceTree = "<group>"; };
 		20BBCDE1E9B1BDB896458AF5 /* GeofenceManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeofenceManager.swift; sourceTree = "<group>"; };
 		32D4DEE62C325FBCD7267302 /* NotificationDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationDelegate.swift; sourceTree = "<group>"; };
+		35DA4B432DC0ADF7BF012A4E /* SchedulingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchedulingTests.swift; sourceTree = "<group>"; };
 		4A3059A7481A1BD40C19CD6A /* Tap.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Tap.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		6133754D070CF029691B2D57 /* PlaceEditView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaceEditView.swift; sourceTree = "<group>"; };
 		752DABEAC06148DB0D63660C /* TapUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = TapUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		8AD10749ACF6DD25816EB399 /* SavedPlacesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedPlacesView.swift; sourceTree = "<group>"; };
+		9588463749760690DD2B87B4 /* TapTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = TapTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		95B910E2C9B228A7B506DCA2 /* VoiceCaptureController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceCaptureController.swift; sourceTree = "<group>"; };
 		98D85102C78E3DF6EFE23746 /* Tap.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Tap.entitlements; sourceTree = "<group>"; };
 		9A93CAA624B2EA63D2FBBC52 /* CalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarView.swift; sourceTree = "<group>"; };
@@ -93,6 +104,7 @@
 		D71A25B88A9EDF68ACFF24FC /* SavedPlace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedPlace.swift; sourceTree = "<group>"; };
 		E418E627F79C537B0B557543 /* tap-urgent.caf */ = {isa = PBXFileReference; path = "tap-urgent.caf"; sourceTree = "<group>"; };
 		E6BF5A0D0B7FA76CAC76D5B4 /* RaceCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RaceCoordinator.swift; sourceTree = "<group>"; };
+		EDD89E31AB23E872F9C6B393 /* CaptureParserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureParserTests.swift; sourceTree = "<group>"; };
 		EFBEFADA670A6B201B3C7392 /* TapNotifContent.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = TapNotifContent.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -152,11 +164,21 @@
 			path = TapUITests;
 			sourceTree = "<group>";
 		};
+		4D7236E17C62B940CA297DB5 /* TapTests */ = {
+			isa = PBXGroup;
+			children = (
+				EDD89E31AB23E872F9C6B393 /* CaptureParserTests.swift */,
+				35DA4B432DC0ADF7BF012A4E /* SchedulingTests.swift */,
+			);
+			path = TapTests;
+			sourceTree = "<group>";
+		};
 		55D1BD90F80FEA52D553314C = {
 			isa = PBXGroup;
 			children = (
 				908423104CEE9F9891586EBB /* NotifContent */,
 				0977C5A140EBC0C7C8D7AED6 /* Tap */,
+				4D7236E17C62B940CA297DB5 /* TapTests */,
 				2D9519880498E5C02BDFD449 /* TapUITests */,
 				F0EFBBFFAD0E0A9B14B941C7 /* Products */,
 			);
@@ -228,6 +250,7 @@
 			children = (
 				4A3059A7481A1BD40C19CD6A /* Tap.app */,
 				EFBEFADA670A6B201B3C7392 /* TapNotifContent.appex */,
+				9588463749760690DD2B87B4 /* TapTests.xctest */,
 				752DABEAC06148DB0D63660C /* TapUITests.xctest */,
 			);
 			name = Products;
@@ -301,6 +324,24 @@
 			productReference = 4A3059A7481A1BD40C19CD6A /* Tap.app */;
 			productType = "com.apple.product-type.application";
 		};
+		E34E80C838999419280C5028 /* TapTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4EAA7DF2F0B18003DB79FF7F /* Build configuration list for PBXNativeTarget "TapTests" */;
+			buildPhases = (
+				39A2702866D1CB7D4A19E720 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A31BD8BCBA06D92B8655D982 /* PBXTargetDependency */,
+			);
+			name = TapTests;
+			packageProductDependencies = (
+			);
+			productName = TapTests;
+			productReference = 9588463749760690DD2B87B4 /* TapTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -322,6 +363,9 @@
 						DevelopmentTeam = LS39J8HZ3C;
 						ProvisioningStyle = Automatic;
 					};
+					E34E80C838999419280C5028 = {
+						DevelopmentTeam = LS39J8HZ3C;
+					};
 				};
 			};
 			buildConfigurationList = E579252792FE0597CF92475E /* Build configuration list for PBXProject "Tap" */;
@@ -340,6 +384,7 @@
 			targets = (
 				A061BB0CACD0836AF3A4D360 /* Tap */,
 				55C26F4096213A0C8ECE21B6 /* TapNotifContent */,
+				E34E80C838999419280C5028 /* TapTests */,
 				317A1D180198B26089731790 /* TapUITests */,
 			);
 		};
@@ -365,6 +410,15 @@
 			files = (
 				353E478225A35475923341C6 /* NotificationViewController.swift in Sources */,
 				5EEDB5BA30F31969FD3B7206 /* WaqtLogo.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		39A2702866D1CB7D4A19E720 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AC0A36B6CC35947C9EBF86BA /* CaptureParserTests.swift in Sources */,
+				F2C5A4D41E5E94590D0483CC /* SchedulingTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -404,6 +458,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		A31BD8BCBA06D92B8655D982 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A061BB0CACD0836AF3A4D360 /* Tap */;
+			targetProxy = 6179873C3F62EB5C150C8371 /* PBXContainerItemProxy */;
+		};
 		A8D9216864C3D07AFC7B573F /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 55C26F4096213A0C8ECE21B6 /* TapNotifContent */;
@@ -441,7 +500,7 @@
 				CODE_SIGN_ENTITLEMENTS = Tap/Tap.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Waqt;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
@@ -526,7 +585,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = NotifContent/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -543,11 +602,28 @@
 			};
 			name = Release;
 		};
+		8EFB3AD0A5F09ACD34C878DC /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.tap.TapTests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Tap.app/Tap";
+			};
+			name = Debug;
+		};
 		9AAA4C72D276960F2B8158A1 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = NotifContent/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -563,6 +639,23 @@
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
+		};
+		A167A99643638C5247D13DFE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.tap.TapTests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Tap.app/Tap";
+			};
+			name = Release;
 		};
 		B3D40635959F2C116FDEB7A2 /* Release */ = {
 			isa = XCBuildConfiguration;
@@ -652,7 +745,7 @@
 				CODE_SIGN_ENTITLEMENTS = Tap/Tap.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Waqt;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
@@ -684,6 +777,15 @@
 			buildConfigurations = (
 				33906EC08C23318E3595E106 /* Debug */,
 				CC60801F265A4CD9DEC6FBCB /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		4EAA7DF2F0B18003DB79FF7F /* Build configuration list for PBXNativeTarget "TapTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8EFB3AD0A5F09ACD34C878DC /* Debug */,
+				A167A99643638C5247D13DFE /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

@@ -47,15 +47,28 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
     // Show reminders as normal banners even while the app is open.
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
-        willPresent notification: UNNotification
-    ) async -> UNNotificationPresentationOptions {
-        [.banner, .sound, .list]
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        completionHandler([.banner, .sound, .list])
     }
 
+    // The completion-handler form, not `async`: the async form reports back to
+    // iOS from a background thread, and UIKit aborts the app when that happens
+    // while it was launched in the background (e.g. tapping Done on a banner).
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
-        didReceive response: UNNotificationResponse
-    ) async {
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        Task { @MainActor in
+            await handle(response)
+            completionHandler()
+        }
+    }
+
+    @MainActor
+    private func handle(_ response: UNNotificationResponse) async {
         let userInfo = response.notification.request.content.userInfo
         // A single reminder carries "reminderID"; a same-place stack carries "reminderIDs".
         let reminderIDs = ((userInfo["reminderIDs"] as? [String]) ?? [userInfo["reminderID"] as? String].compactMap { $0 })

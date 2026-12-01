@@ -334,6 +334,26 @@ enum NotificationScheduler {
     /// Attaches a map snapshot of the geofenced place. Best-effort: if the
     /// snapshot can't be produced (no network in the background window), the
     /// notification simply goes out without an image.
+    /// The map image is a nice-to-have: give up after `timeout` seconds so a slow
+    /// or offline map never holds up the notification itself.
+    @MainActor
+    private static func snapshot(options: MKMapSnapshotter.Options, timeout: TimeInterval) async -> MKMapSnapshotter.Snapshot? {
+        let snapshotter = MKMapSnapshotter(options: options)
+        return await withCheckedContinuation { continuation in
+            var finished = false
+            let finish: (MKMapSnapshotter.Snapshot?) -> Void = { result in
+                guard !finished else { return }
+                finished = true
+                continuation.resume(returning: result)
+            }
+            snapshotter.start(with: .main) { snapshot, _ in finish(snapshot) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + timeout) {
+                snapshotter.cancel()
+                finish(nil)
+            }
+        }
+    }
+
     static func attachMapSnapshot(
         to content: UNMutableNotificationContent,
         coordinate: CLLocationCoordinate2D,
@@ -346,7 +366,7 @@ enum NotificationScheduler {
             longitudinalMeters: max(radius * 8, 600)
         )
         options.size = CGSize(width: 600, height: 320)
-        guard let snapshot = try? await MKMapSnapshotter(options: options).start() else { return }
+        guard let snapshot = await snapshot(options: options, timeout: 4) else { return }
 
         // Draw a brand-blue pin dot at the place.
         let image = UIGraphicsImageRenderer(size: options.size).image { _ in

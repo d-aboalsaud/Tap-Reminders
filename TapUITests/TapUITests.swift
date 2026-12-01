@@ -1,4 +1,5 @@
 import XCTest
+import CoreLocation
 
 /// End-to-end flows: create a saved place, capture reminders by text
 /// (time-only, both-conditions race, urgent), verify the post-save detail
@@ -7,12 +8,20 @@ final class TapUITests: XCTestCase {
     var app: XCUIApplication!
     let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
 
+    /// Tests build on each other in order (test1's place is used by test5),
+    /// so the app's data is wiped once, before the first test of the run.
+    private static var didReset = false
+
     override func setUpWithError() throws {
         continueAfterFailure = false
         app = XCUIApplication()
         // UserDefaults honors command-line overrides: start in text mode so
         // capture tests don't depend on tapping the mode segment.
         app.launchArguments += ["-lastCaptureMode", "text"]
+        if !Self.didReset {
+            app.launchArguments += ["-uiTestReset"]
+            Self.didReset = true
+        }
         app.launch()
         dismissSystemAlerts()
     }
@@ -284,5 +293,161 @@ final class TapUITests: XCTestCase {
         // dismissing is done by tapping outside the sheet.
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)).tap()
         XCTAssertTrue(app.staticTexts["Work"].waitForExistence(timeout: 3), "dismissing should keep the place")
+    }
+
+    // MARK: - Real notifications and geofences (simulated GPS)
+    //
+    // These need "Always" location access, which the permission alerts can't
+    // grant: run `xcrun simctl privacy <sim> grant location-always com.tap.reminders`
+    // before the suite. Each place gets its own name so reruns don't collide.
+
+    /// A spot in Jeddah, and one ~5.5 km north of it — well outside any geofence.
+    private let atPlace = CLLocation(latitude: 21.5433, longitude: 39.1728)
+    private let farAway = CLLocation(latitude: 21.5933, longitude: 39.1728)
+
+    private func moveDevice(to location: CLLocation) {
+        XCUIDevice.shared.location = XCUILocation(location: location)
+        sleep(3)
+    }
+
+    /// Saves a place at the device's current location: the place map opens
+    /// centered on the user, so tapping its center drops the pin right there.
+    /// Places persist between runs, so each gets a unique suffix ("Lab Kmvt")
+    /// to keep a leftover place with the same name from matching instead.
+    @discardableResult
+    private func createPlace(named base: String) -> String {
+        let tag = String((0..<4).map { _ in "bcdfghjkmnpqrstvwxz".randomElement()! })
+        let name = "\(base) \(tag.capitalized)"
+        goToTab("Places")
+        app.buttons["addPlaceButton"].tap()
+        let nameField = app.textFields["Home, Work, Gym…"]
+        XCTAssertTrue(nameField.waitForExistence(timeout: 3))
+        nameField.tap()
+        nameField.typeText(name + "\n") // return closes the keyboard
+        let map = app.maps.firstMatch
+        XCTAssertTrue(map.waitForExistence(timeout: 5), "map not shown")
+        let save = app.navigationBars.buttons["Save"]
+        // A tap can land while the camera is still settling; retry until a pin is set.
+        for _ in 0..<4 where !save.isEnabled {
+            sleep(2)
+            map.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        }
+        XCTAssertTrue(save.isEnabled, "map tap never dropped a pin")
+        save.tap()
+        XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 3), "place not saved")
+        return name
+    }
+
+    /// Passive notifications skip the banner and go straight to Notification Center.
+    private func notificationCenterShows(_ text: String, timeout: TimeInterval) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            let top = springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.005))
+            top.press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.7)))
+            let found = notification(containing: text).waitForExistence(timeout: 3)
+            XCUIDevice.shared.press(.home)
+            if found { return true }
+            sleep(10)
+        }
+        return false
+    }
+
+    private func notification(containing text: String) -> XCUIElement {
+        springboard.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS[c] %@", text))
+            .firstMatch
+    }
+
+    private func capture(_ text: String) {
+        typeCapture(text)
+        XCTAssertTrue(app.navigationBars["Edit"].waitForExistence(timeout: 4), "detail sheet did not open")
+        dismissDetailSheet()
+        sleep(3) // region registration happens on save
+    }
+
+    func test6a_doneOnNotificationCompletesReminder() throws {
+        capture("done action check in 1 minute")
+        XCUIDevice.shared.press(.home)
+
+        let banner = notification(containing: "done action check")
+        XCTAssertTrue(banner.waitForExistence(timeout: 90), "time notification never appeared")
+        banner.press(forDuration: 1.2)
+        let done = springboard.buttons["Done ✓"]
+        XCTAssertTrue(done.waitForExistence(timeout: 5), "Done action missing on the notification")
+        done.tap()
+        sleep(3)
+
+        app.activate()
+        goToTab("Reminders")
+        let row = app.staticTexts["done action check"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        // Rows in the Done section aren't links; Upcoming rows open the editor.
+        row.tap()
+        XCTAssertFalse(app.navigationBars["Edit"].waitForExistence(timeout: 2),
+                       "reminder still in Upcoming after tapping Done on its notification")
+    }
+
+    func test6b_arrivingAtPlaceFires() throws {
+        moveDevice(to: atPlace)
+        let place = createPlace(named: "Lab")
+        moveDevice(to: farAway)
+        capture("geo arrive check when I get to \(place)")
+        XCUIDevice.shared.press(.home)
+        moveDevice(to: atPlace)
+        XCTAssertTrue(notification(containing: "geo arrive check").waitForExistence(timeout: 120),
+                      "arrive notification never appeared")
+    }
+
+    func test6c_leavingPlaceFires() throws {
+        moveDevice(to: atPlace)
+        let place = createPlace(named: "Gate")
+        capture("geo leave check when I leave \(place)")
+        XCUIDevice.shared.press(.home)
+        moveDevice(to: farAway)
+        XCTAssertTrue(notification(containing: "geo leave check").waitForExistence(timeout: 120),
+                      "leave notification never appeared")
+    }
+
+    func test6d_samePlaceRemindersStackIntoOne() throws {
+        moveDevice(to: atPlace)
+        let place = createPlace(named: "Park")
+        moveDevice(to: farAway)
+        capture("stack one when I get to \(place)")
+        capture("stack two when I get to \(place)")
+        XCUIDevice.shared.press(.home)
+        moveDevice(to: atPlace)
+        let banner = notification(containing: "stack one")
+        XCTAssertTrue(banner.waitForExistence(timeout: 120), "stacked notification never appeared")
+        XCTAssertTrue(banner.label.localizedCaseInsensitiveContains("stack two"),
+                      "both reminders should be in ONE notification, got: \(banner.label)")
+    }
+
+    func test6e_raceTimeFirstThenPlace() throws {
+        moveDevice(to: atPlace)
+        let place = createPlace(named: "Dock")
+        moveDevice(to: farAway)
+        capture("race check in 1 minute when I get to \(place)")
+        XCUIDevice.shared.press(.home)
+
+        // Time comes first → a soft ping that names what it's waiting for.
+        // It's passive (no banner), so look in Notification Center.
+        XCTAssertTrue(notificationCenterShows("Waiting on the place for: race check", timeout: 100),
+                      "soft time ping never appeared")
+
+        // Then the place → the full reminder.
+        moveDevice(to: atPlace)
+        XCTAssertTrue(notification(containing: "At \(place)").waitForExistence(timeout: 60)
+                      || notificationCenterShows("At \(place)", timeout: 60),
+                      "full reminder never appeared when arriving second")
+    }
+
+    func test6f_intervalThatCantFitShowsSpacingNote() throws {
+        capture("stretch check every 30 minutes")
+        goToTab("Reminders")
+        app.staticTexts["stretch check"].firstMatch.tap()
+        let note = app.staticTexts.containing(
+            NSPredicate(format: "label CONTAINS[c] 'spaces this one to every'")
+        ).firstMatch
+        XCTAssertTrue(note.waitForExistence(timeout: 4), "spacing note missing for a 30-minute interval")
     }
 }

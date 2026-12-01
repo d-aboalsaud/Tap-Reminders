@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import UserNotifications
 
 @main
 struct TapApp: App {
@@ -17,6 +18,18 @@ struct TapApp: App {
         } catch {
             fatalError("Failed to create model container: \(error)")
         }
+        #if DEBUG
+        // UI tests pass -uiTestReset once per run to start from an empty app.
+        if CommandLine.arguments.contains("-uiTestReset") {
+            let context = container.mainContext
+            try? context.delete(model: Reminder.self)
+            try? context.delete(model: SavedPlace.self)
+            try? context.save()
+            UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
+            UNUserNotificationCenter.current().removeAllDeliveredNotifications()
+            GeofenceManager.shared.stopMonitoringAll()
+        }
+        #endif
         GeofenceManager.shared.modelContainer = container
         NotificationDelegate.shared.modelContainer = container
         NotificationDelegate.shared.register()

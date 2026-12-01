@@ -1,6 +1,7 @@
 import Foundation
 import CoreLocation
 import SwiftData
+import UIKit
 
 /// Owns CLLocationManager region monitoring. Region delegate callbacks run even
 /// when the app is relaunched in the background, which is what lets race logic
@@ -54,6 +55,10 @@ final class GeofenceManager: NSObject, CLLocationManagerDelegate, ObservableObje
         manager.startMonitoring(for: region)
     }
 
+    func stopMonitoringAll() {
+        for region in manager.monitoredRegions { manager.stopMonitoring(for: region) }
+    }
+
     func stopMonitoring(_ reminder: Reminder) {
         for region in manager.monitoredRegions where region.identifier == reminder.regionID {
             manager.stopMonitoring(for: region)
@@ -91,12 +96,21 @@ final class GeofenceManager: NSObject, CLLocationManagerDelegate, ObservableObje
     private func handleRegionEvent(regionID: String, event: LocationTriggerType) {
         guard let container = modelContainer else { return }
         Task { @MainActor in
+            // A region event may wake the app in the background with only seconds
+            // to run; ask for time so the notification goes out before suspension.
+            let app = UIApplication.shared
+            var taskID = UIBackgroundTaskIdentifier.invalid
+            taskID = app.beginBackgroundTask(withName: "geofence-event") {
+                app.endBackgroundTask(taskID)
+                taskID = .invalid
+            }
             await RaceCoordinator.handleGeofenceEvent(
                 regionID: regionID,
                 event: event,
                 context: container.mainContext,
                 geofence: self
             )
+            if taskID != .invalid { app.endBackgroundTask(taskID) }
         }
     }
 }

@@ -1,0 +1,189 @@
+import XCTest
+import SwiftData
+@testable import Tap
+
+/// What the capture box understands: times, places, both, intervals,
+/// recurrence and urgency — and what's left over as the reminder text.
+final class CaptureParserTests: XCTestCase {
+    private var container: ModelContainer!
+    private var places: [SavedPlace] = []
+    private let calendar = Calendar.current
+    /// 10:00 today. NSDataDetector resolves bare times against the real clock,
+    /// so "now" must be on today's date for time expectations to line up.
+    private var now: Date!
+
+    override func setUpWithError() throws {
+        container = try ModelContainer(
+            for: Reminder.self, SavedPlace.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let context = ModelContext(container)
+        places = ["Work", "Home", "Gym"].map {
+            let place = SavedPlace(name: $0, latitude: 21.54, longitude: 39.17)
+            context.insert(place)
+            return place
+        }
+        now = calendar.date(bySettingHour: 10, minute: 0, second: 0, of: .now)!
+    }
+
+    private func parse(_ text: String) -> ParsedCapture {
+        CaptureParser.parse(text, savedPlaces: places, now: now)
+    }
+
+    private func assertTime(_ date: Date?, daysFromToday: Int, hour: Int, minute: Int = 0,
+                            file: StaticString = #filePath, line: UInt = #line) {
+        guard let date else { return XCTFail("no fire date", file: file, line: line) }
+        let expectedDay = calendar.date(byAdding: .day, value: daysFromToday, to: calendar.startOfDay(for: now))!
+        XCTAssertTrue(calendar.isDate(date, inSameDayAs: expectedDay), "wrong day: \(date)", file: file, line: line)
+        XCTAssertEqual(calendar.component(.hour, from: date), hour, file: file, line: line)
+        XCTAssertEqual(calendar.component(.minute, from: date), minute, file: file, line: line)
+    }
+
+    // MARK: - Time
+
+    func testTimeLaterToday() {
+        let parsed = parse("buy milk at 6pm")
+        XCTAssertEqual(parsed.content, "buy milk")
+        assertTime(parsed.fireDate, daysFromToday: 0, hour: 18)
+        XCTAssertNil(parsed.savedPlace)
+    }
+
+    func testTimeAlreadyPassedTodayMovesToTomorrow() {
+        let parsed = parse("call mom at 9am")
+        XCTAssertEqual(parsed.content, "call mom")
+        assertTime(parsed.fireDate, daysFromToday: 1, hour: 9)
+    }
+
+    func testTomorrowWithMinutesAndRemindMePrefix() {
+        let parsed = parse("remind me to pay rent tomorrow at 9:30")
+        XCTAssertEqual(parsed.content, "pay rent")
+        assertTime(parsed.fireDate, daysFromToday: 1, hour: 9, minute: 30)
+    }
+
+    func testRelativeDurations() {
+        XCTAssertEqual(parse("stretch in 20 minutes").fireDate, now.addingTimeInterval(20 * 60))
+        XCTAssertEqual(parse("check oven after 2 hours").fireDate, now.addingTimeInterval(2 * 3600))
+        XCTAssertEqual(parse("call back in half an hour").fireDate, now.addingTimeInterval(30 * 60))
+        XCTAssertEqual(parse("stretch in 20 minutes").content, "stretch")
+    }
+
+    // MARK: - Place
+
+    func testLeavePlace() {
+        let parsed = parse("call dad when I leave Work")
+        XCTAssertEqual(parsed.content, "call dad")
+        XCTAssertEqual(parsed.savedPlace?.name, "Work")
+        XCTAssertEqual(parsed.triggerType, .leave)
+        XCTAssertNil(parsed.fireDate)
+    }
+
+    func testArrivePlace() {
+        let parsed = parse("buy bread when I get to Home")
+        XCTAssertEqual(parsed.content, "buy bread")
+        XCTAssertEqual(parsed.savedPlace?.name, "Home")
+        XCTAssertEqual(parsed.triggerType, .arrive)
+    }
+
+    func testLongerPlaceNameWins() {
+        let office = SavedPlace(name: "Home Office", latitude: 21.5, longitude: 39.1)
+        ModelContext(container).insert(office)
+        let parsed = CaptureParser.parse("print report when I get to Home Office",
+                                         savedPlaces: places + [office], now: now)
+        XCTAssertEqual(parsed.savedPlace?.name, "Home Office")
+        XCTAssertEqual(parsed.content, "print report")
+        XCTAssertEqual(parse("nap when I get to Home").savedPlace?.name, "Home")
+    }
+
+    func testArabicLeavePhrase() {
+        let parsed = parse("lama atla3 men Work call dad")
+        XCTAssertEqual(parsed.savedPlace?.name, "Work")
+        XCTAssertEqual(parsed.triggerType, .leave)
+        XCTAssertEqual(parsed.content, "call dad")
+    }
+
+    func testPlaceNameMustBeWholeWord() {
+        let parsed = parse("gymnastics practice at 7pm")
+        XCTAssertNil(parsed.savedPlace, "'gym' must not match inside 'gymnastics'")
+        assertTime(parsed.fireDate, daysFromToday: 0, hour: 19)
+    }
+
+    func testPlaceWithoutTriggerPhraseIsJustText() {
+        let parsed = parse("gym session at 7pm")
+        XCTAssertNil(parsed.savedPlace, "a bare place name is not a condition")
+        XCTAssertEqual(parsed.content, "gym session")
+    }
+
+    func testTimeAndPlaceTogetherMakeARace() {
+        let parsed = parse("call dad at 6pm when I leave Work")
+        XCTAssertEqual(parsed.content, "call dad")
+        assertTime(parsed.fireDate, daysFromToday: 0, hour: 18)
+        XCTAssertEqual(parsed.savedPlace?.name, "Work")
+        XCTAssertEqual(parsed.triggerType, .leave)
+    }
+
+    func testRelativeTimeAndPlaceMakeARace() {
+        let parsed = parse("race check in 1 minute when I get to Work")
+        XCTAssertEqual(parsed.content, "race check")
+        XCTAssertEqual(parsed.fireDate, now.addingTimeInterval(60))
+        XCTAssertEqual(parsed.savedPlace?.name, "Work")
+        XCTAssertEqual(parsed.triggerType, .arrive)
+    }
+
+    // MARK: - Intervals and recurrence
+
+    func testIntervals() {
+        let water = parse("drink water every 2 hours")
+        XCTAssertEqual(water.intervalMinutes, 120)
+        XCTAssertEqual(water.content, "drink water")
+        XCTAssertNil(water.fireDate)
+        XCTAssertEqual(parse("take pills every 30 minutes").intervalMinutes, 30)
+        XCTAssertEqual(parse("every hour stretch").intervalMinutes, 60)
+        XCTAssertEqual(parse("every hour stretch").content, "stretch")
+    }
+
+    func testWeeklyOnAWeekday() {
+        let parsed = parse("gym every monday at 7am")
+        XCTAssertEqual(parsed.repeatRule, .weekly)
+        XCTAssertEqual(parsed.content, "gym")
+        let date = try! XCTUnwrap(parsed.fireDate)
+        XCTAssertEqual(calendar.component(.weekday, from: date), 2)
+        XCTAssertEqual(calendar.component(.hour, from: date), 7)
+        XCTAssertGreaterThan(date, now)
+        XCTAssertLessThanOrEqual(date.timeIntervalSince(now), 7 * 86400)
+    }
+
+    func testDailyAndMonthlyDefaultTo9AM() {
+        let daily = parse("water plants daily")
+        XCTAssertEqual(daily.repeatRule, .daily)
+        XCTAssertEqual(daily.content, "water plants")
+        assertTime(daily.fireDate, daysFromToday: 1, hour: 9)
+
+        let monthly = parse("pay bills every month")
+        XCTAssertEqual(monthly.repeatRule, .monthly)
+        XCTAssertEqual(monthly.content, "pay bills")
+        XCTAssertEqual(calendar.component(.hour, from: try! XCTUnwrap(monthly.fireDate)), 9)
+    }
+
+    // MARK: - Urgency and plain text
+
+    func testDoubleBangIsUrgent() {
+        let parsed = parse("!! submit form at 5pm")
+        XCTAssertTrue(parsed.isUrgent)
+        XCTAssertEqual(parsed.content, "submit form")
+        assertTime(parsed.fireDate, daysFromToday: 0, hour: 17)
+    }
+
+    func testUrgentWordIsUrgentAndRemoved() {
+        let parsed = parse("urgent call bank")
+        XCTAssertTrue(parsed.isUrgent)
+        XCTAssertEqual(parsed.content, "call bank")
+        XCTAssertFalse(parsed.hasCondition)
+    }
+
+    func testPlainTextHasNoCondition() {
+        let parsed = parse("buy milk")
+        XCTAssertEqual(parsed.content, "buy milk")
+        XCTAssertFalse(parsed.hasCondition)
+        XCTAssertFalse(parsed.isUrgent)
+    }
+}

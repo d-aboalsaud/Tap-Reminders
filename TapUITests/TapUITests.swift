@@ -30,6 +30,7 @@ final class TapUITests: XCTestCase {
     private func dismissSystemAlerts() {
         for _ in 0..<4 {
             let candidates = [
+                "Change to Always Allow",
                 "Allow While Using App",
                 "Keep Only While Using",
                 "Allow Full Access",
@@ -315,9 +316,9 @@ final class TapUITests: XCTestCase {
     /// Places persist between runs, so each gets a unique suffix ("Lab Kmvt")
     /// to keep a leftover place with the same name from matching instead.
     @discardableResult
-    private func createPlace(named base: String) -> String {
+    private func createPlace(named base: String, unique: Bool = true) -> String {
         let tag = String((0..<4).map { _ in "bcdfghjkmnpqrstvwxz".randomElement()! })
-        let name = "\(base) \(tag.capitalized)"
+        let name = unique ? "\(base) \(tag.capitalized)" : base
         goToTab("Places")
         app.buttons["addPlaceButton"].tap()
         let nameField = app.textFields["Home, Work, Gym…"]
@@ -449,5 +450,49 @@ final class TapUITests: XCTestCase {
             NSPredicate(format: "label CONTAINS[c] 'spaces this one to every'")
         ).firstMatch
         XCTAssertTrue(note.waitForExistence(timeout: 4), "spacing note missing for a 30-minute interval")
+    }
+
+    /// App Store screenshots: run alone on a fresh app (STORE_SHOTS=1) so the
+    /// list holds only these realistic reminders.
+    func testStoreScreenshots() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["STORE_SHOTS"] == "1")
+        func snap(_ name: String) {
+            let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            shot.name = name
+            shot.lifetime = .keepAlways
+            add(shot)
+        }
+        for (name, location) in [("Gym", CLLocation(latitude: 21.5550, longitude: 39.1500)),
+                                 ("Home", CLLocation(latitude: 21.5600, longitude: 39.1800)),
+                                 ("Work", atPlace)] {
+            moveDevice(to: location)
+            dismissSystemAlerts()
+            createPlace(named: name, unique: false)
+        }
+        for text in ["drink water every 2 hours",
+                     "pay rent every month",
+                     "buy bread when I get to Home",
+                     "!! submit the report at 4pm",
+                     "pick up the laundry tomorrow at 10am",
+                     "bring the gym bag when I leave Home"] {
+            capture(text)
+        }
+
+        goToTab("Capture")
+        let field = app.textFields["captureField"].exists
+            ? app.textFields["captureField"] : app.textViews["captureField"]
+        field.tap()
+        field.typeText("call dad at 6pm when I leave Work")
+        sleep(1)
+        snap("1-capture")
+        app.buttons["captureSubmit"].tap()
+        if app.navigationBars["Edit"].waitForExistence(timeout: 4) {
+            sleep(6) // map tiles
+            snap("2-detail")
+            dismissDetailSheet()
+        }
+        goToTab("Reminders"); sleep(1); snap("3-list")
+        goToTab("Calendar"); dismissSystemAlerts(); sleep(1); snap("4-calendar")
+        goToTab("Places"); sleep(6); snap("5-places")
     }
 }

@@ -1,6 +1,6 @@
 import XCTest
 import SwiftData
-@testable import Tap
+@testable import Waqt
 
 /// When reminders count as done, which days they land on, and how interval
 /// reminders share iOS's 64-notification limit.

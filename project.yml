@@ -1,4 +1,4 @@
-name: Tap
+name: Waqt
 options:
   bundleIdPrefix: com.tap
   deploymentTarget:
@@ -8,26 +8,26 @@ settings:
   base:
     DEVELOPMENT_TEAM: LS39J8HZ3C
 schemes:
-  Tap:
+  Waqt:
     build:
       targets:
-        Tap: all
-        TapTests: [test]
-        TapUITests: [test]
+        Waqt: all
+        WaqtTests: [test]
+        WaqtUITests: [test]
     run:
       config: Debug
     test:
       config: Debug
       targets:
-        - TapTests
-        - TapUITests
+        - WaqtTests
+        - WaqtUITests
 targets:
-  TapNotifContent:
+  WaqtNotifContent:
     type: app-extension
     platform: iOS
     sources:
       - path: NotifContent
-      - path: Tap/Support/WaqtLogo.swift
+      - path: Waqt/Support/WaqtLogo.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.tap.reminders.notifcontent
@@ -38,34 +38,34 @@ targets:
         SKIP_INSTALL: YES
         MARKETING_VERSION: 1.0.0
         CURRENT_PROJECT_VERSION: 2
-  TapTests:
+  WaqtTests:
     type: bundle.unit-test
     platform: iOS
     sources:
-      - path: TapTests
+      - path: WaqtTests
     dependencies:
-      - target: Tap
+      - target: Waqt
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
-  TapUITests:
+  WaqtUITests:
     type: bundle.ui-testing
     platform: iOS
     sources:
-      - path: TapUITests
+      - path: WaqtUITests
     dependencies:
-      - target: Tap
+      - target: Waqt
     settings:
       base:
-        TEST_TARGET_NAME: Tap
+        TEST_TARGET_NAME: Waqt
         GENERATE_INFOPLIST_FILE: YES
-  Tap:
+  Waqt:
     type: application
     platform: iOS
     sources:
-      - path: Tap
+      - path: Waqt
     dependencies:
-      - target: TapNotifContent
+      - target: WaqtNotifContent
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.tap.reminders
@@ -83,7 +83,7 @@ targets:
         INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription: "Waqt shows your calendar events next to your reminders. It never changes your calendar."
         INFOPLIST_KEY_UIBackgroundModes: location
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
-        CODE_SIGN_ENTITLEMENTS: Tap/Tap.entitlements
+        CODE_SIGN_ENTITLEMENTS: Waqt/Waqt.entitlements
         SWIFT_VERSION: 5.9
         TARGETED_DEVICE_FAMILY: 1
         CODE_SIGN_STYLE: Automatic

@@ -1,7 +1,7 @@
 import Foundation
 import EventKit
 
-/// Read-only bridge to the iPhone calendar. Tap. never writes to it.
+/// Read-only bridge to the iPhone calendar. Waqt never writes to it.
 @MainActor
 final class EventKitProvider: ObservableObject {
     @Published var authorized = false

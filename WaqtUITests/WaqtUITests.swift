@@ -4,7 +4,7 @@ import CoreLocation
 /// End-to-end flows: create a saved place, capture reminders by text
 /// (time-only, both-conditions race, urgent), verify the post-save detail
 /// sheet, the list, and the saved-place deletion warning.
-final class TapUITests: XCTestCase {
+final class WaqtUITests: XCTestCase {
     var app: XCUIApplication!
     let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
 

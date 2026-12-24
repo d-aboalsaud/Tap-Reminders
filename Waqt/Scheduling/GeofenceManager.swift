@@ -10,7 +10,7 @@ final class GeofenceManager: NSObject, CLLocationManagerDelegate, ObservableObje
     static let shared = GeofenceManager()
 
     private let manager = CLLocationManager()
-    /// Set by TapApp at launch so background events can query/update reminders.
+    /// Set by WaqtApp at launch so background events can query/update reminders.
     var modelContainer: ModelContainer?
 
     @Published var authorizationStatus: CLAuthorizationStatus = .notDetermined

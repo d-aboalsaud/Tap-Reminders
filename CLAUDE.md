@@ -3,6 +3,9 @@
 SwiftUI iOS 17+ app, SwiftData storage, iPhone only. Bundle ID `com.tap.reminders`, team `LS39J8HZ3C`, scheme `Waqt`. The bundle ID still says "tap" because Apple never lets it change; everything else is named Waqt.
 **Live on the App Store** since December 2026 (1.0.0, build 2). Every change ships as a new version.
 
+## Naming
+Always call the app **Waqt** (store name "Waqt Reminders") when talking to the owner, never "Tap". "Tap" survives only in the bundle ID and the GitHub repo name.
+
 ## Project layout
 - `project.yml` is the source of truth (xcodegen). Edit it, never `Waqt.xcodeproj` by hand.
   On a Mac run `xcodegen generate`. Xcode Cloud regenerates it in `ci_scripts/ci_post_clone.sh`.

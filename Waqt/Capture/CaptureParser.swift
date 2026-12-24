@@ -9,13 +9,16 @@ struct ParsedCapture {
     var triggerType: LocationTriggerType?
     var repeatRule: RepeatRule = .none
     var intervalMinutes: Int? = nil
+    /// "5 minutes after I arrive at Work"
+    var locationDelayMinutes: Int? = nil
 
     var hasCondition: Bool { fireDate != nil || savedPlace != nil || intervalMinutes != nil }
 
     /// Short sentence spoken back after voice capture.
     var spokenConfirmation: String {
         let placePhrase = savedPlace.map { place in
-            (triggerType == .leave ? "when you leave " : "when you arrive at ") + place.name
+            let delay = locationDelayMinutes.map { $0 == 1 ? "1 minute after" : "\($0) minutes after" }
+            return "\(delay ?? "when") you \(triggerType == .leave ? "leave" : "arrive at") \(place.name)"
         }
         let timePhrase = fireDate.map { date in
             let formatter = DateFormatter()
@@ -102,10 +105,12 @@ enum CaptureParser {
         if let day = monthDay, let place = locationMatch?.2, day.range.overlaps(place) {
             monthDay = nil
         }
+        // "5 minutes after" right before the place is a delay, not a clock time.
+        let delay = locationMatch.flatMap { matchLocationDelay(in: text, before: $0.2) }
         var timeText = text
-        if let range = monthDay?.range {
+        for range in [monthDay?.range, delay?.range].compactMap({ $0 }) {
             let blank = String(repeating: " ", count: text.distance(from: range.lowerBound, to: range.upperBound))
-            timeText.replaceSubrange(range, with: blank)
+            timeText.replaceSubrange(mapRange(range, from: text, to: timeText), with: blank)
         }
         let excluded = locationMatch.map { mapRange($0.2, from: text, to: timeText) }
         let timeMatch = matchRelativeDuration(in: timeText, now: now, excluding: excluded)
@@ -131,7 +136,7 @@ enum CaptureParser {
         // date detector may swallow part of the repeat phrase), so merge them
         // as offsets first, then remove back-to-front.
         var content = text
-        let offsets = [locationMatch?.2, dateMatch?.1, repeatMatch?.range, monthDay?.range]
+        let offsets = [locationMatch?.2, dateMatch?.1, repeatMatch?.range, monthDay?.range, delay?.range]
             .compactMap { $0 }
             .map { (text.distance(from: text.startIndex, to: $0.lowerBound),
                     text.distance(from: text.startIndex, to: $0.upperBound)) }
@@ -150,6 +155,10 @@ enum CaptureParser {
             content.removeSubrange(si..<ei)
         }
         content = cleanContent(content)
+        // "remind me 5 minutes after I arrive at Work to check in" → "check in".
+        if merged.first?.0 == 0, content.lowercased().hasPrefix("to ") {
+            content = String(content.dropFirst(3)).trimmingCharacters(in: .whitespaces)
+        }
 
         return ParsedCapture(
             content: content.isEmpty ? text : content,
@@ -157,7 +166,8 @@ enum CaptureParser {
             fireDate: fireDate,
             savedPlace: repeatRule == .none ? locationMatch?.0 : nil,
             triggerType: repeatRule == .none ? locationMatch?.1 : nil,
-            repeatRule: repeatRule
+            repeatRule: repeatRule,
+            locationDelayMinutes: repeatRule == .none && fireDate == nil ? delay?.minutes : nil
         )
     }
 
@@ -346,6 +356,41 @@ enum CaptureParser {
         let origStart = text.index(text.startIndex, offsetBy: lowered.distance(from: lowered.startIndex, to: start))
         let origEnd = text.index(text.startIndex, offsetBy: lowered.distance(from: lowered.startIndex, to: nameRange.upperBound))
         return (place, trigger, origStart..<origEnd)
+    }
+
+    private static let numberWords = [
+        "a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
+        "eight": 8, "nine": 9, "ten": 10, "fifteen": 15, "twenty": 20, "thirty": 30,
+    ]
+
+    /// "5 minutes after I arrive at Work", "half an hour after leaving Home".
+    /// Only counts when it runs straight into the place phrase.
+    private static func matchLocationDelay(
+        in text: String,
+        before place: Range<String.Index>
+    ) -> (minutes: Int, range: Range<String.Index>)? {
+        let number = #"\d{1,3}|half an|"# + numberWords.keys.sorted { $0.count > $1.count }.joined(separator: "|")
+        let pattern = #"\b("# + number + #")\s*(minutes?|mins?|m|hours?|hrs?|h)\s+after\s+(?:i(?:['’]?m|\s+am)?\s+)?"#
+        guard let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) else { return nil }
+        for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
+            guard let range = Range(match.range, in: text),
+                  let amountRange = Range(match.range(at: 1), in: text),
+                  let unitRange = Range(match.range(at: 2), in: text),
+                  range.lowerBound < place.lowerBound, range.upperBound >= place.lowerBound
+            else { continue }
+            let amount = text[amountRange].lowercased()
+            let isHours = text[unitRange].lowercased().hasPrefix("h")
+            let minutes: Int
+            if amount == "half an" {
+                minutes = isHours ? 30 : 1
+            } else if let n = Int(amount) ?? numberWords[amount], n > 0 {
+                minutes = isHours ? n * 60 : n
+            } else {
+                continue
+            }
+            return (minutes, range)
+        }
+        return nil
     }
 
     private static func isWordBounded(_ range: Range<String.Index>, in text: String) -> Bool {

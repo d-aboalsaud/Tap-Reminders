@@ -75,6 +75,13 @@ final class Reminder {
     var adHocName: String?
     var triggerTypeRaw: String?
     var locationFired: Bool
+    /// "5 minutes after I arrive": wait this long once the place is reached or left.
+    var locationDelayMinutes: Int?
+    /// When the delayed reminder goes out; set once the place has fired.
+    var locationDueAt: Date?
+
+    /// Ring as a real alarm instead of a notification (iOS 26+).
+    var usesAlarm: Bool = false
 
     init(
         id: UUID = UUID(),
@@ -160,6 +167,41 @@ final class Reminder {
         savedPlace?.name ?? adHocName
     }
 
+    /// The delay only applies when the place is the reminder's only condition.
+    var activeLocationDelay: Int? {
+        guard hasLocationCondition, !hasTimeCondition,
+              let minutes = locationDelayMinutes, minutes > 0 else { return nil }
+        return minutes
+    }
+
+    /// Chip text for the place, e.g. "Leaving Home" or "5 min after arriving at Work".
+    var locationChipText: String {
+        Self.locationChipText(
+            place: locationName ?? "Pinned spot", trigger: triggerType, delay: activeLocationDelay
+        )
+    }
+
+    static func locationChipText(place: String, trigger: LocationTriggerType?, delay: Int?) -> String {
+        guard let delay else { return "\(trigger == .leave ? "Leaving" : "At") \(place)" }
+        return "\(delayLabel(delay)) after \(trigger == .leave ? "leaving" : "arriving at") \(place)"
+    }
+
+    static func delayLabel(_ minutes: Int) -> String {
+        minutes % 60 == 0 ? "\(minutes / 60) h" : "\(minutes) min"
+    }
+
+    /// The place counts as not reached yet, so it can fire again.
+    func resetLocationFired() {
+        locationFired = false
+        locationDueAt = nil
+    }
+
+    /// Alarms need a clock time. AlarmKit can't repeat monthly, and a reminder
+    /// that also has a place uses the quiet-ping-then-reminder flow.
+    var canUseAlarm: Bool {
+        fireDate != nil && !isInterval && !hasLocationCondition && repeatRule != .monthly
+    }
+
     /// Stable identifier for the time-leg notification.
     var timeNotificationID: String { "time-\(id.uuidString)" }
     /// Stable identifier for the location-leg notification.
@@ -212,7 +254,8 @@ final class Reminder {
         if recurs { return false }
         guard hasTimeCondition || hasLocationCondition else { return false }
         let timeDone = !hasTimeCondition || timeFired
-        let locationDone = !hasLocationCondition || locationFired
+        let delayOver = locationDueAt.map { $0 <= .now } ?? true
+        let locationDone = !hasLocationCondition || (locationFired && delayOver)
         return timeDone && locationDone
     }
 }

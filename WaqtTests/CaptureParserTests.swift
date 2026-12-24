@@ -129,6 +129,26 @@ final class CaptureParserTests: XCTestCase {
         XCTAssertEqual(parsed.triggerType, .arrive)
     }
 
+    func testDelayAfterPlace() {
+        let arrive = parse("remind me to check in 5 minutes after I arrive at Work")
+        XCTAssertEqual(arrive.content, "check in")
+        XCTAssertEqual(arrive.locationDelayMinutes, 5)
+        XCTAssertEqual(arrive.savedPlace?.name, "Work")
+        XCTAssertEqual(arrive.triggerType, .arrive)
+        XCTAssertNil(arrive.fireDate, "the delay is not a clock time")
+
+        let leading = parse("remind me 10 min after I get to Work to stretch")
+        XCTAssertEqual(leading.content, "stretch")
+        XCTAssertEqual(leading.locationDelayMinutes, 10)
+
+        let leave = parse("call dad half an hour after I leave Work")
+        XCTAssertEqual(leave.content, "call dad")
+        XCTAssertEqual(leave.locationDelayMinutes, 30)
+        XCTAssertEqual(leave.triggerType, .leave)
+
+        XCTAssertNil(parse("call dad when I leave Work").locationDelayMinutes)
+    }
+
     // MARK: - Intervals and recurrence
 
     func testIntervals() {

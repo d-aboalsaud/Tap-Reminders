@@ -244,7 +244,25 @@ enum NotificationScheduler {
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ids)
     }
 
+    /// The alarm is set, so the notification and its re-alerts would be duplicates.
+    static func replaceWithAlarm(reminderID: UUID, notificationID: String) {
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [notificationID])
+        cancelNags(reminderID: reminderID)
+    }
+
+    /// "5 minutes after I arrive": iOS holds the notification and sends it at
+    /// `date`, so the app doesn't have to keep running in the background.
+    static func scheduleDelayedLocation(for reminder: Reminder, at date: Date) {
+        let content = fullContent(for: reminder)
+        if let context = reminder.modelContext {
+            content.badge = NSNumber(value: unhandledCount(in: context) + 1)
+        }
+        schedule(id: reminder.locationNotificationID, content: content, fireDate: date)
+        scheduleNags(for: reminder, startingAt: date)
+    }
+
     static func cancelAll(for reminder: Reminder) {
+        AlarmScheduler.cancel(reminderID: reminder.id)
         UNUserNotificationCenter.current().removePendingNotificationRequests(
             withIdentifiers: [reminder.timeNotificationID, reminder.locationNotificationID, snoozeID(reminder.id)]
         )

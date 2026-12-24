@@ -13,6 +13,7 @@ struct ReminderDetailView: View {
     @Bindable var reminder: Reminder
 
     @State private var showLocationEditor = false
+    @State private var showAlarmDenied = false
 
     var body: some View {
         Form {
@@ -61,6 +62,11 @@ struct ReminderDetailView: View {
         .navigationTitle("Edit")
         .navigationBarTitleDisplayMode(.inline)
         .onDisappear { persist() }
+        .alert("Alarms are turned off", isPresented: $showAlarmDenied) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("To use alarms, allow them for Waqt in the Settings app. Until then you'll get a normal notification.")
+        }
         .sheet(isPresented: $showLocationEditor) {
             LocationConditionEditor(reminder: reminder) { persist() }
         }
@@ -158,6 +164,11 @@ struct ReminderDetailView: View {
                         }
                     }
                 }
+                if AlarmScheduler.isSupported && reminder.canUseAlarm {
+                    Toggle(isOn: alarmBinding) {
+                        Label("Ring as an alarm", systemImage: "alarm")
+                    }
+                }
                 Button("Remove time", role: .destructive) {
                     reminder.fireDate = nil
                     reminder.timeFired = false
@@ -184,6 +195,24 @@ struct ReminderDetailView: View {
         Binding(
             get: { reminder.fireDate ?? .now.addingTimeInterval(3600) },
             set: { setFireDate($0) }
+        )
+    }
+
+    private var alarmBinding: Binding<Bool> {
+        Binding(
+            get: { reminder.usesAlarm },
+            set: { wanted in
+                reminder.usesAlarm = wanted
+                guard wanted else { return persist() }
+                Task { @MainActor in
+                    if await AlarmScheduler.requestAccess() {
+                        persist()
+                    } else {
+                        reminder.usesAlarm = false
+                        showAlarmDenied = true
+                    }
+                }
+            }
         )
     }
 
@@ -252,6 +281,13 @@ struct ReminderDetailView: View {
                     Button("Change") { showLocationEditor = true }
                         .font(.callout)
                 }
+                if !reminder.hasTimeCondition {
+                    Picker("Remind me", selection: delayBinding) {
+                        ForEach(delayChoices, id: \.self) { minutes in
+                            Text(minutes == 0 ? "Right away" : "\(Reminder.delayLabel(minutes)) later").tag(minutes)
+                        }
+                    }
+                }
                 Button("Remove location", role: .destructive) {
                     clearLocation()
                     persist()
@@ -266,6 +302,21 @@ struct ReminderDetailView: View {
         }
     }
 
+    private var delayChoices: [Int] {
+        // Include a value typed on the Capture screen ("7 minutes after…").
+        Set([0, 5, 10, 15, 30, 60, reminder.locationDelayMinutes ?? 0]).sorted()
+    }
+
+    private var delayBinding: Binding<Int> {
+        Binding(
+            get: { reminder.locationDelayMinutes ?? 0 },
+            set: {
+                reminder.locationDelayMinutes = $0 == 0 ? nil : $0
+                persist()
+            }
+        )
+    }
+
     private func clearLocation() {
         geofence.stopMonitoring(reminder)
         reminder.savedPlace = nil
@@ -274,7 +325,8 @@ struct ReminderDetailView: View {
         reminder.adHocRadius = nil
         reminder.adHocName = nil
         reminder.triggerType = nil
-        reminder.locationFired = false
+        reminder.locationDelayMinutes = nil
+        reminder.resetLocationFired()
     }
 
     private func persist() {
@@ -295,6 +347,7 @@ struct LocationConditionEditor: View {
     @State private var trigger: LocationTriggerType = .arrive
     @State private var useAdHoc = false
     @State private var pin: CLLocationCoordinate2D?
+    @State private var pinName: String?
     @State private var radius: Double = 150
     @State private var selectedPlaceID: UUID?
     @State private var cameraPosition: MapCameraPosition = .userLocation(
@@ -316,39 +369,23 @@ struct LocationConditionEditor: View {
 
                 Picker("Place type", selection: $useAdHoc) {
                     Text("Saved place").tag(false)
-                    Text("Drop a pin").tag(true)
+                    Text("New spot").tag(true)
                 }
                 .pickerStyle(.segmented)
 
                 if useAdHoc {
-                    Section("Tap the map to drop a pin") {
-                        MapReader { proxy in
-                            Map(position: $cameraPosition) {
-                                if let pin {
-                                    Marker("Here", coordinate: pin)
-                                    MapCircle(center: pin, radius: radius)
-                                        .foregroundStyle(.blue.opacity(0.15))
-                                        .stroke(.blue, lineWidth: 1)
-                                }
-                            }
-                            .frame(height: 260)
-                            .onTapGesture { screenPoint in
-                                if let coord = proxy.convert(screenPoint, from: .local) {
-                                    pin = coord
-                                }
-                            }
-                        }
-                        .listRowInsets(EdgeInsets())
-
-                        VStack(alignment: .leading) {
-                            Text("Radius: \(Int(radius)) m").font(.callout)
-                            Slider(value: $radius, in: 50...1000, step: 25)
-                        }
+                    Section("Search or tap the map") {
+                        PlaceMapPicker(
+                            pin: $pin,
+                            radius: $radius,
+                            cameraPosition: $cameraPosition,
+                            markerName: pinName ?? "Here"
+                        ) { pinName = $0 }
                     }
                 } else {
                     Section("Saved places") {
                         if savedPlaces.isEmpty {
-                            Text("No saved places yet — add them in the Places tab, or drop a pin instead.")
+                            Text("No saved places yet — add them in the Places tab, or choose New spot instead.")
                                 .foregroundStyle(.secondary)
                         }
                         ForEach(savedPlaces) { place in
@@ -390,6 +427,7 @@ struct LocationConditionEditor: View {
         } else if let lat = reminder.adHocLatitude, let lon = reminder.adHocLongitude {
             useAdHoc = true
             pin = CLLocationCoordinate2D(latitude: lat, longitude: lon)
+            pinName = reminder.adHocName
             radius = reminder.adHocRadius ?? 150
             cameraPosition = .region(MKCoordinateRegion(
                 center: pin!,
@@ -400,13 +438,13 @@ struct LocationConditionEditor: View {
 
     private func apply() {
         reminder.triggerType = trigger
-        reminder.locationFired = false
+        reminder.resetLocationFired()
         if useAdHoc, let pin {
             reminder.savedPlace = nil
             reminder.adHocLatitude = pin.latitude
             reminder.adHocLongitude = pin.longitude
             reminder.adHocRadius = radius
-            reminder.adHocName = "Pinned spot"
+            reminder.adHocName = pinName ?? "Pinned spot"
         } else if let id = selectedPlaceID, let place = savedPlaces.first(where: { $0.id == id }) {
             reminder.savedPlace = place
             reminder.adHocLatitude = nil

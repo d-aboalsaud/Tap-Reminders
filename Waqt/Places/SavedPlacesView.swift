@@ -118,7 +118,8 @@ struct SavedPlacesView: View {
             geofence.stopMonitoring(reminder)
             reminder.savedPlace = nil
             reminder.triggerType = nil
-            reminder.locationFired = false
+            reminder.locationDelayMinutes = nil
+            reminder.resetLocationFired()
             // A reminder must keep at least one condition; if the place was its
             // only condition, keep it visible in the list so the user re-homes it.
             RaceCoordinator.activate(reminder, geofence: geofence)

@@ -24,28 +24,15 @@ struct PlaceEditView: View {
                 Section("Name") {
                     TextField("Home, Work, Gym…", text: $name)
                 }
-                Section("Tap the map to set the location") {
-                    MapReader { proxy in
-                        Map(position: $cameraPosition) {
-                            if let pin {
-                                Marker(name.isEmpty ? "Place" : name, coordinate: pin)
-                                MapCircle(center: pin, radius: radius)
-                                    .foregroundStyle(.blue.opacity(0.15))
-                                    .stroke(.blue, lineWidth: 1)
-                            }
-                        }
-                        .frame(height: 280)
-                        .onTapGesture { screenPoint in
-                            if let coord = proxy.convert(screenPoint, from: .local) {
-                                pin = coord
-                            }
-                        }
-                    }
-                    .listRowInsets(EdgeInsets())
-
-                    VStack(alignment: .leading) {
-                        Text("Geofence radius: \(Int(radius)) m").font(.callout)
-                        Slider(value: $radius, in: 50...1000, step: 25)
+                Section("Search or tap the map") {
+                    PlaceMapPicker(
+                        pin: $pin,
+                        radius: $radius,
+                        cameraPosition: $cameraPosition,
+                        markerName: name.isEmpty ? "Place" : name
+                    ) { found in
+                        // Keep a name the user already typed.
+                        if let found, name.trimmingCharacters(in: .whitespaces).isEmpty { name = found }
                     }
                 }
             }

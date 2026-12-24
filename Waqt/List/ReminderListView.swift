@@ -137,7 +137,7 @@ struct ReminderRow: View {
                         ConditionChip(icon: "repeat", text: reminder.repeatRule.chipText(for: date))
                     } else {
                         ConditionChip(
-                            icon: "clock.fill",
+                            icon: reminder.usesAlarm && reminder.canUseAlarm ? "alarm.fill" : "clock.fill",
                             text: relativeText(for: date),
                             fired: reminder.timeFired
                         )
@@ -146,7 +146,7 @@ struct ReminderRow: View {
                 if reminder.hasLocationCondition {
                     ConditionChip(
                         icon: "mappin.circle.fill",
-                        text: "\(reminder.triggerType == .leave ? "Leaving" : "At") \(reminder.locationName ?? "Pinned spot")",
+                        text: reminder.locationChipText,
                         tint: .tapIndigo,
                         fired: reminder.locationFired
                     )

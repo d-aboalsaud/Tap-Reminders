@@ -23,9 +23,15 @@ enum RaceCoordinator {
 
         if reminder.hasTimeCondition && !reminder.timeFired {
             NotificationScheduler.scheduleTimeLeg(for: reminder)
+            AlarmScheduler.schedule(for: reminder)
         }
         if reminder.hasLocationCondition && !reminder.locationFired {
             geofence.startMonitoring(reminder)
+        }
+        // Already at the place and waiting out the delay: put back what cancelAll removed.
+        if reminder.hasLocationCondition, reminder.locationFired,
+           let due = reminder.locationDueAt, due > .now {
+            NotificationScheduler.scheduleDelayedLocation(for: reminder, at: due)
         }
     }
 
@@ -54,6 +60,10 @@ enum RaceCoordinator {
 
         if reminder.isRace {
             await resolveRaceLocationEvent(reminder, context: context)
+        } else if let delay = reminder.activeLocationDelay {
+            let due = Date.now.addingTimeInterval(Double(delay) * 60)
+            reminder.locationDueAt = due
+            NotificationScheduler.scheduleDelayedLocation(for: reminder, at: due)
         } else {
             await deliverLocationOnly(fired: reminder, allReminders: all, geofence: geofence, context: context)
         }
@@ -104,6 +114,7 @@ enum RaceCoordinator {
         let siblings = allReminders.filter { other in
             other.id != fired.id
             && !other.isRace
+            && other.activeLocationDelay == nil
             && !other.locationFired
             && !other.isResolved
             && other.triggerType == fired.triggerType

@@ -92,6 +92,30 @@ final class SchedulingTests: XCTestCase {
         XCTAssertTrue(water.isResolved)
     }
 
+    func testDelayedPlaceIsDoneOnlyAfterTheDelay() {
+        let place = SavedPlace(name: "Work", latitude: 0, longitude: 0)
+        context.insert(place)
+        let r = reminder(place: place)
+        r.locationDelayMinutes = 5
+        XCTAssertEqual(r.activeLocationDelay, 5)
+        r.locationFired = true
+        r.locationDueAt = .now.addingTimeInterval(300)
+        XCTAssertFalse(r.isResolved, "still waiting out the delay")
+        r.locationDueAt = .now.addingTimeInterval(-1)
+        XCTAssertTrue(r.isResolved)
+
+        r.fireDate = .now
+        XCTAssertNil(r.activeLocationDelay, "no delay when there is also a time")
+    }
+
+    func testWhichRemindersCanBeAlarms() {
+        XCTAssertTrue(reminder(fireDate: .now).canUseAlarm)
+        XCTAssertTrue(reminder(fireDate: .now, repeatRule: .weekly).canUseAlarm)
+        XCTAssertFalse(reminder(fireDate: .now, repeatRule: .monthly).canUseAlarm)
+        XCTAssertFalse(reminder(interval: 60).canUseAlarm)
+        XCTAssertFalse(reminder().canUseAlarm)
+    }
+
     // MARK: - Interval budget
 
     func testSlotShare() {

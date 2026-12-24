@@ -152,7 +152,9 @@ struct CaptureView: View {
                 if let place = preview.savedPlace {
                     ConditionChip(
                         icon: "mappin.circle.fill",
-                        text: "\(preview.triggerType == .leave ? "Leaving" : "At") \(place.name)",
+                        text: Reminder.locationChipText(
+                            place: place.name, trigger: preview.triggerType, delay: preview.locationDelayMinutes
+                        ),
                         tint: .tapIndigo
                     )
                     .transition(.scale.combined(with: .opacity))
@@ -310,6 +312,7 @@ struct CaptureView: View {
         )
         reminder.repeatRule = parsed.repeatRule
         reminder.intervalMinutes = parsed.intervalMinutes
+        reminder.locationDelayMinutes = parsed.locationDelayMinutes
         context.insert(reminder)
         try? context.save()
         RaceCoordinator.activate(reminder, geofence: geofence)

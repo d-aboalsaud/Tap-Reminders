@@ -94,8 +94,23 @@ enum CaptureParser {
         let repeatMatch = matchRepeat(in: text, now: now)
 
         let locationMatch = matchLocation(in: text, savedPlaces: savedPlaces)
-        let dateMatch = matchRelativeDuration(in: text, now: now, excluding: locationMatch?.2)
-            ?? matchDate(in: text, now: now, excluding: locationMatch?.2)
+
+        // Day of a monthly rule ("on the 15th"). Blanked out (same length, so
+        // ranges still line up) before looking for a time, so the date detector
+        // can't misread it.
+        var monthDay = repeatMatch?.rule == .monthly ? matchMonthDay(in: text) : nil
+        if let day = monthDay, let place = locationMatch?.2, day.range.overlaps(place) {
+            monthDay = nil
+        }
+        var timeText = text
+        if let range = monthDay?.range {
+            let blank = String(repeating: " ", count: text.distance(from: range.lowerBound, to: range.upperBound))
+            timeText.replaceSubrange(range, with: blank)
+        }
+        let excluded = locationMatch.map { mapRange($0.2, from: text, to: timeText) }
+        let timeMatch = matchRelativeDuration(in: timeText, now: now, excluding: excluded)
+            ?? matchDate(in: timeText, now: now, excluding: excluded)
+        let dateMatch = timeMatch.map { ($0.0, mapRange($0.1, from: timeText, to: text)) }
 
         // Anchor the fire date: explicit time wins; a weekly rule shifts it to
         // its weekday; a rule with no time at all defaults to 9 AM.
@@ -106,6 +121,7 @@ enum CaptureParser {
             fireDate = anchorDate(
                 rule: repeatMatch.rule,
                 weekday: repeatMatch.weekday,
+                monthDay: monthDay?.day,
                 time: fireDate,
                 now: now
             )
@@ -115,7 +131,7 @@ enum CaptureParser {
         // date detector may swallow part of the repeat phrase), so merge them
         // as offsets first, then remove back-to-front.
         var content = text
-        let offsets = [locationMatch?.2, dateMatch?.1, repeatMatch?.range]
+        let offsets = [locationMatch?.2, dateMatch?.1, repeatMatch?.range, monthDay?.range]
             .compactMap { $0 }
             .map { (text.distance(from: text.startIndex, to: $0.lowerBound),
                     text.distance(from: text.startIndex, to: $0.upperBound)) }
@@ -200,14 +216,58 @@ enum CaptureParser {
         return nil
     }
 
+    /// Day of the month in a monthly reminder: "on the 15th", "by the 1st",
+    /// "on day 5", "the 1st of every month", "on the first".
+    private static func matchMonthDay(in text: String) -> (day: Int, range: Range<String.Index>)? {
+        let nth = #"(?:\d{1,2}(?:st|nd|rd|th)|first)"#
+        let ofMonth = #"(?:\s+of\s+the\s+month|\s+of(?=\s+every\s+month))"#
+        // What may follow the day, so "on the 2nd floor" or "on the first
+        // monday" isn't read as a day of the month.
+        let ending = #"(?=\s*$|\s*[,;.!](?:\s|$)|\s+(?:at|around|by|in|when|every|monthly|\d))"#
+        let patterns = [
+            #"\b(?:(?:on|by|around)\s+(?:the\s+)?|the\s+)"# + nth + ofMonth + "?" + ending,
+            #"\b"# + nth + ofMonth + ending,
+            #"\b(?:(?:on|by)\s+the|(?:on\s+)?(?:the\s+)?day)\s+\d{1,2}"# + ofMonth + "?" + ending,
+            // "every month on the 1st pay rent"
+            #"(?<=every month |monthly )on\s+(?:the\s+)?"# + nth + #"\b(?!\s+\w+day\b)"#,
+        ]
+        for pattern in patterns {
+            guard let range = text.range(of: pattern, options: [.regularExpression, .caseInsensitive]) else { continue }
+            let day = Int(text[range].filter(\.isNumber)) ?? 1 // no digits: "first"
+            if (1...31).contains(day) { return (day, range) }
+        }
+        return nil
+    }
+
+    /// Next time `day` comes round at the given time. Skips months too short to
+    /// have it, because the reminder repeats on whatever day this date lands on.
+    private static func nextMonthly(day: Int, hour: Int, minute: Int, after now: Date) -> Date? {
+        let calendar = Calendar.current
+        guard let thisMonth = calendar.dateInterval(of: .month, for: now)?.start else { return nil }
+        for offset in 0...12 {
+            guard let month = calendar.date(byAdding: .month, value: offset, to: thisMonth),
+                  let days = calendar.range(of: .day, in: .month, for: month), days.contains(day),
+                  let date = calendar.date(byAdding: .day, value: day - 1, to: month),
+                  let fire = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: date)
+            else { continue }
+            if fire > now { return fire }
+        }
+        return nil
+    }
+
     /// Next occurrence matching the rule: keeps the parsed time-of-day (or 9 AM),
-    /// and for weekly rules moves to the requested weekday.
-    private static func anchorDate(rule: RepeatRule, weekday: Int?, time: Date?, now: Date) -> Date {
+    /// and moves to the requested weekday (weekly) or day of the month (monthly).
+    private static func anchorDate(
+        rule: RepeatRule, weekday: Int?, monthDay: Int?, time: Date?, now: Date
+    ) -> Date {
         let calendar = Calendar.current
         var hour = 9, minute = 0
         if let time {
             hour = calendar.component(.hour, from: time)
             minute = calendar.component(.minute, from: time)
+        }
+        if let monthDay, let date = nextMonthly(day: monthDay, hour: hour, minute: minute, after: now) {
+            return date
         }
         var components = DateComponents(hour: hour, minute: minute)
         if rule == .weekly {

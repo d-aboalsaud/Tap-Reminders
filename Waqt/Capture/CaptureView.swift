@@ -72,7 +72,12 @@ struct CaptureView: View {
 
                 Spacer()
 
-                modeToggle
+                // While typing, the switch moves into the bar above the
+                // keyboard (see textUI), where the keyboard can't cover it.
+                if mode == .voice || !textFocused {
+                    modeToggle
+                        .frame(maxWidth: 240)
+                }
             }
             .padding()
             .contentShape(Rectangle())
@@ -226,6 +231,8 @@ struct CaptureView: View {
                 .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 14))
                 .toolbar {
                     ToolbarItemGroup(placement: .keyboard) {
+                        modeToggle
+                            .frame(width: 200)
                         Spacer()
                         Button {
                             textFocused = false
@@ -283,7 +290,6 @@ struct CaptureView: View {
             Label("Text", systemImage: "keyboard").tag(CaptureMode.text.rawValue)
         }
         .pickerStyle(.segmented)
-        .frame(maxWidth: 240)
     }
 
     // MARK: - Commit (auto-save, no confirm screen)

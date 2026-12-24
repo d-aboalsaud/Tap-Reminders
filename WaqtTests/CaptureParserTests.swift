@@ -164,6 +164,33 @@ final class CaptureParserTests: XCTestCase {
         XCTAssertEqual(calendar.component(.hour, from: try! XCTUnwrap(monthly.fireDate)), 9)
     }
 
+    private func assertMonthly(_ text: String, content: String, day: Int, hour: Int = 9,
+                               file: StaticString = #filePath, line: UInt = #line) {
+        let parsed = parse(text)
+        XCTAssertEqual(parsed.repeatRule, .monthly, text, file: file, line: line)
+        XCTAssertEqual(parsed.content, content, text, file: file, line: line)
+        guard let date = parsed.fireDate else { return XCTFail("no fire date: \(text)", file: file, line: line) }
+        XCTAssertEqual(calendar.component(.day, from: date), day, text, file: file, line: line)
+        XCTAssertEqual(calendar.component(.hour, from: date), hour, text, file: file, line: line)
+        XCTAssertGreaterThan(date, now, text, file: file, line: line)
+    }
+
+    func testMonthlyOnADay() {
+        assertMonthly("pay rent on the 1st every month", content: "pay rent", day: 1)
+        assertMonthly("pay rent every month on the 15th", content: "pay rent", day: 15)
+        assertMonthly("pay rent on the 15th of every month at 8pm", content: "pay rent", day: 15, hour: 20)
+        assertMonthly("pay rent every month on the 3rd at 7am", content: "pay rent", day: 3, hour: 7)
+        assertMonthly("pay rent monthly on day 5", content: "pay rent", day: 5)
+        assertMonthly("every month on the 1st pay rent", content: "pay rent", day: 1)
+        assertMonthly("pay rent on the first of every month", content: "pay rent", day: 1)
+        // Must land in a month that has a 31st, or the reminder would drift.
+        assertMonthly("send report on the 31st every month", content: "send report", day: 31)
+    }
+
+    func testMonthlyIgnoresNumbersThatAreNotDays() {
+        XCTAssertEqual(parse("clean on the 2nd floor every month").content, "clean on the 2nd floor")
+    }
+
     // MARK: - Urgency and plain text
 
     func testDoubleBangIsUrgent() {

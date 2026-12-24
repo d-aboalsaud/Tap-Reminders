@@ -1,0 +1,823 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		116CA04B988EDD7BCBE03F93 /* Reminder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DDF00BF1745346671FA9D94 /* Reminder.swift */; };
+		1812A27AF4218A612905A175 /* SavedPlace.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37E4FA22F35D414B01D5F949 /* SavedPlace.swift */; };
+		1AC10CD5E4E08CD1F835A8A5 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 173C603D453722F1348FA7C8 /* Assets.xcassets */; };
+		23478EBCA3FC29CCF15C7C91 /* CaptureView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3129FB38B6DEBE549CB933C9 /* CaptureView.swift */; };
+		28B33B2E33C2193F1C400236 /* PlaceEditView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D89F6F44C76EF48A9D7186A6 /* PlaceEditView.swift */; };
+		432B4B48CC5413D2E9DFBC45 /* RaceCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A7AC3D841A308BEF818A86E /* RaceCoordinator.swift */; };
+		44AEF064726B3E63359970F7 /* WaqtApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC8CA878781396C5E5F880DD /* WaqtApp.swift */; };
+		4D11C71EB1AEFC0606EF8ADF /* EventKitProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06E980EADD76BD3A1F877628 /* EventKitProvider.swift */; };
+		5472042A33BC41A79FCC5654 /* SavedPlacesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51EA585944DF2524B8EB6428 /* SavedPlacesView.swift */; };
+		7707F936861D45C1F6011881 /* tap-urgent.caf in Resources */ = {isa = PBXBuildFile; fileRef = 44662AD003D9FF970CC15E46 /* tap-urgent.caf */; };
+		7CD70B21939B430EEF8A7180 /* WaqtLogo.swift in Sources */ = {isa = PBXBuildFile; fileRef = E972984DA9358E4F8210EF1A /* WaqtLogo.swift */; };
+		947DF14E29292598D96DB37C /* WaqtLogo.swift in Sources */ = {isa = PBXBuildFile; fileRef = E972984DA9358E4F8210EF1A /* WaqtLogo.swift */; };
+		9AD8F66773FDF0BE54C21D4B /* WaqtUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6AD701C0DD33CD814F74948 /* WaqtUITests.swift */; };
+		9DCC1CE6DFD54DDD732B8D75 /* NotificationScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3CEAFDADFF7E7AA39F0D987 /* NotificationScheduler.swift */; };
+		9F165C647FD86C71B9BCB129 /* NotificationDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF4EB67EC88EC093FFEC7427 /* NotificationDelegate.swift */; };
+		A299FE43BE0F94FD6C443E60 /* tap-chime.caf in Resources */ = {isa = PBXBuildFile; fileRef = 22EDABED7E3AB77C86B4A0B9 /* tap-chime.caf */; };
+		A2A1C472D9932C3D12FCB1DC /* CaptureParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54E8431E14A140F41A8531C8 /* CaptureParser.swift */; };
+		B6F3F2B8763F97686BFB970C /* VoiceCaptureController.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB2EC58EAE61FF714522B7CF /* VoiceCaptureController.swift */; };
+		B9EA74E11A008D672A350A85 /* SchedulingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 868F43199C693EFE4444B1BC /* SchedulingTests.swift */; };
+		CB86732ECDFE9CBCBCA1BD88 /* CaptureParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B6E143573AE17EEFA6B55B2 /* CaptureParserTests.swift */; };
+		D0AC8E1F2AAF74373FC451AD /* ReminderDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D514921A98B3F234E1FAF091 /* ReminderDetailView.swift */; };
+		DAB6A970D02205CE98286F74 /* WaqtNotifContent.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7921F35F70B0D4B00250693B /* WaqtNotifContent.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		E161A9447DE1D890D05975AD /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67D690074C467BC229C62BA9 /* Theme.swift */; };
+		E2C25DB5C763F933932819B9 /* CalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB5F501A1EC09C286FAB743E /* CalendarView.swift */; };
+		F032FD4D801B09441F1E72CE /* ReminderListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41AE908CF529ECD8BCF26D0B /* ReminderListView.swift */; };
+		F79FF2B30C8A36CAFA7C19B4 /* NotificationViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D8A956A39815B51340FECC6 /* NotificationViewController.swift */; };
+		FF9B651335D5A3CAC42D6400 /* GeofenceManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF3DF614C212B696AC83131B /* GeofenceManager.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		0AEE52BC1B68644F45E086B7 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 2AAC3C240C1C8F653CD5CA9A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4BBFDC1758112892BC4138FB;
+			remoteInfo = WaqtNotifContent;
+		};
+		ABE012F811CA4CF27495C851 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 2AAC3C240C1C8F653CD5CA9A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 589508989794AE81D3309E6C;
+			remoteInfo = Waqt;
+		};
+		B42CD710F1647401BFE65CD1 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 2AAC3C240C1C8F653CD5CA9A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 589508989794AE81D3309E6C;
+			remoteInfo = Waqt;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		5E7FE519EEACD0DBC76AE18A /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				DAB6A970D02205CE98286F74 /* WaqtNotifContent.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		06E980EADD76BD3A1F877628 /* EventKitProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventKitProvider.swift; sourceTree = "<group>"; };
+		0B6E143573AE17EEFA6B55B2 /* CaptureParserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureParserTests.swift; sourceTree = "<group>"; };
+		173C603D453722F1348FA7C8 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		22EDABED7E3AB77C86B4A0B9 /* tap-chime.caf */ = {isa = PBXFileReference; path = "tap-chime.caf"; sourceTree = "<group>"; };
+		296F4F5AB91248A0D7D8FEFC /* WaqtUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = WaqtUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		2A7AC3D841A308BEF818A86E /* RaceCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RaceCoordinator.swift; sourceTree = "<group>"; };
+		2DDF00BF1745346671FA9D94 /* Reminder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Reminder.swift; sourceTree = "<group>"; };
+		2FB4764BD600E55A731AD87E /* Waqt.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Waqt.entitlements; sourceTree = "<group>"; };
+		3129FB38B6DEBE549CB933C9 /* CaptureView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureView.swift; sourceTree = "<group>"; };
+		359DD2CAA7CE82AD39E52E8B /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		37E4FA22F35D414B01D5F949 /* SavedPlace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedPlace.swift; sourceTree = "<group>"; };
+		41AE908CF529ECD8BCF26D0B /* ReminderListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderListView.swift; sourceTree = "<group>"; };
+		44662AD003D9FF970CC15E46 /* tap-urgent.caf */ = {isa = PBXFileReference; path = "tap-urgent.caf"; sourceTree = "<group>"; };
+		51EA585944DF2524B8EB6428 /* SavedPlacesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedPlacesView.swift; sourceTree = "<group>"; };
+		54E8431E14A140F41A8531C8 /* CaptureParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureParser.swift; sourceTree = "<group>"; };
+		67D690074C467BC229C62BA9 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		7921F35F70B0D4B00250693B /* WaqtNotifContent.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = WaqtNotifContent.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		7E34856D457B833210BA1B19 /* WaqtTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = WaqtTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		868F43199C693EFE4444B1BC /* SchedulingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchedulingTests.swift; sourceTree = "<group>"; };
+		9D8A956A39815B51340FECC6 /* NotificationViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationViewController.swift; sourceTree = "<group>"; };
+		AF4EB67EC88EC093FFEC7427 /* NotificationDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationDelegate.swift; sourceTree = "<group>"; };
+		BF3DF614C212B696AC83131B /* GeofenceManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeofenceManager.swift; sourceTree = "<group>"; };
+		C6AD701C0DD33CD814F74948 /* WaqtUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaqtUITests.swift; sourceTree = "<group>"; };
+		CC8CA878781396C5E5F880DD /* WaqtApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaqtApp.swift; sourceTree = "<group>"; };
+		D3CEAFDADFF7E7AA39F0D987 /* NotificationScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationScheduler.swift; sourceTree = "<group>"; };
+		D514921A98B3F234E1FAF091 /* ReminderDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderDetailView.swift; sourceTree = "<group>"; };
+		D89F6F44C76EF48A9D7186A6 /* PlaceEditView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaceEditView.swift; sourceTree = "<group>"; };
+		E972984DA9358E4F8210EF1A /* WaqtLogo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaqtLogo.swift; sourceTree = "<group>"; };
+		EB2EC58EAE61FF714522B7CF /* VoiceCaptureController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceCaptureController.swift; sourceTree = "<group>"; };
+		F06DFE620983C41661E026BB /* Waqt.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Waqt.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		FB5F501A1EC09C286FAB743E /* CalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarView.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		1DE817018687956FC5FE982C /* WaqtTests */ = {
+			isa = PBXGroup;
+			children = (
+				0B6E143573AE17EEFA6B55B2 /* CaptureParserTests.swift */,
+				868F43199C693EFE4444B1BC /* SchedulingTests.swift */,
+			);
+			path = WaqtTests;
+			sourceTree = "<group>";
+		};
+		395C19EFEEF9AA389721FBAF /* WaqtUITests */ = {
+			isa = PBXGroup;
+			children = (
+				C6AD701C0DD33CD814F74948 /* WaqtUITests.swift */,
+			);
+			path = WaqtUITests;
+			sourceTree = "<group>";
+		};
+		4509BD36E2ED94C8F80E04FB /* List */ = {
+			isa = PBXGroup;
+			children = (
+				41AE908CF529ECD8BCF26D0B /* ReminderListView.swift */,
+			);
+			path = List;
+			sourceTree = "<group>";
+		};
+		4AEFEEC6BBCF70D711084B7C /* Detail */ = {
+			isa = PBXGroup;
+			children = (
+				D514921A98B3F234E1FAF091 /* ReminderDetailView.swift */,
+			);
+			path = Detail;
+			sourceTree = "<group>";
+		};
+		5D1B97E93734693980C6EC08 = {
+			isa = PBXGroup;
+			children = (
+				637D7DBAD6B0A69A188D014A /* NotifContent */,
+				97A556AC8F6C1755F2D9C726 /* Waqt */,
+				1DE817018687956FC5FE982C /* WaqtTests */,
+				395C19EFEEF9AA389721FBAF /* WaqtUITests */,
+				EA7BCABA544833308FD421F8 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		637D7DBAD6B0A69A188D014A /* NotifContent */ = {
+			isa = PBXGroup;
+			children = (
+				359DD2CAA7CE82AD39E52E8B /* Info.plist */,
+				9D8A956A39815B51340FECC6 /* NotificationViewController.swift */,
+			);
+			path = NotifContent;
+			sourceTree = "<group>";
+		};
+		7C81A6CBE7B7B798B89F3603 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				22EDABED7E3AB77C86B4A0B9 /* tap-chime.caf */,
+				44662AD003D9FF970CC15E46 /* tap-urgent.caf */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		897F3EE1CF12FDA516C05C5A /* Support */ = {
+			isa = PBXGroup;
+			children = (
+				AF4EB67EC88EC093FFEC7427 /* NotificationDelegate.swift */,
+				67D690074C467BC229C62BA9 /* Theme.swift */,
+				E972984DA9358E4F8210EF1A /* WaqtLogo.swift */,
+			);
+			path = Support;
+			sourceTree = "<group>";
+		};
+		97A556AC8F6C1755F2D9C726 /* Waqt */ = {
+			isa = PBXGroup;
+			children = (
+				173C603D453722F1348FA7C8 /* Assets.xcassets */,
+				2FB4764BD600E55A731AD87E /* Waqt.entitlements */,
+				E7CB2866A40144A105AACBD5 /* App */,
+				BB1A3A95EFD1E9FB71B1B5D3 /* Calendar */,
+				DD05A63A79C88159A79ECAF1 /* Capture */,
+				4AEFEEC6BBCF70D711084B7C /* Detail */,
+				4509BD36E2ED94C8F80E04FB /* List */,
+				B914F4BC99FB653273587B56 /* Models */,
+				BEBF81161676FCD7DDCDF9A9 /* Places */,
+				7C81A6CBE7B7B798B89F3603 /* Resources */,
+				A64167FF4949F08B3FC3033E /* Scheduling */,
+				897F3EE1CF12FDA516C05C5A /* Support */,
+			);
+			path = Waqt;
+			sourceTree = "<group>";
+		};
+		A64167FF4949F08B3FC3033E /* Scheduling */ = {
+			isa = PBXGroup;
+			children = (
+				BF3DF614C212B696AC83131B /* GeofenceManager.swift */,
+				D3CEAFDADFF7E7AA39F0D987 /* NotificationScheduler.swift */,
+				2A7AC3D841A308BEF818A86E /* RaceCoordinator.swift */,
+			);
+			path = Scheduling;
+			sourceTree = "<group>";
+		};
+		B914F4BC99FB653273587B56 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				2DDF00BF1745346671FA9D94 /* Reminder.swift */,
+				37E4FA22F35D414B01D5F949 /* SavedPlace.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		BB1A3A95EFD1E9FB71B1B5D3 /* Calendar */ = {
+			isa = PBXGroup;
+			children = (
+				FB5F501A1EC09C286FAB743E /* CalendarView.swift */,
+				06E980EADD76BD3A1F877628 /* EventKitProvider.swift */,
+			);
+			path = Calendar;
+			sourceTree = "<group>";
+		};
+		BEBF81161676FCD7DDCDF9A9 /* Places */ = {
+			isa = PBXGroup;
+			children = (
+				D89F6F44C76EF48A9D7186A6 /* PlaceEditView.swift */,
+				51EA585944DF2524B8EB6428 /* SavedPlacesView.swift */,
+			);
+			path = Places;
+			sourceTree = "<group>";
+		};
+		DD05A63A79C88159A79ECAF1 /* Capture */ = {
+			isa = PBXGroup;
+			children = (
+				54E8431E14A140F41A8531C8 /* CaptureParser.swift */,
+				3129FB38B6DEBE549CB933C9 /* CaptureView.swift */,
+				EB2EC58EAE61FF714522B7CF /* VoiceCaptureController.swift */,
+			);
+			path = Capture;
+			sourceTree = "<group>";
+		};
+		E7CB2866A40144A105AACBD5 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				CC8CA878781396C5E5F880DD /* WaqtApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		EA7BCABA544833308FD421F8 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				F06DFE620983C41661E026BB /* Waqt.app */,
+				7921F35F70B0D4B00250693B /* WaqtNotifContent.appex */,
+				7E34856D457B833210BA1B19 /* WaqtTests.xctest */,
+				296F4F5AB91248A0D7D8FEFC /* WaqtUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		4BBFDC1758112892BC4138FB /* WaqtNotifContent */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 32E053F419DEF58B7C3D1ECE /* Build configuration list for PBXNativeTarget "WaqtNotifContent" */;
+			buildPhases = (
+				37083B2ECD71AA78E511BE7E /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = WaqtNotifContent;
+			packageProductDependencies = (
+			);
+			productName = WaqtNotifContent;
+			productReference = 7921F35F70B0D4B00250693B /* WaqtNotifContent.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		589508989794AE81D3309E6C /* Waqt */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F54130CA5323F1F982E2FCA5 /* Build configuration list for PBXNativeTarget "Waqt" */;
+			buildPhases = (
+				3CF14AF10BA12558A0C9260C /* Sources */,
+				A30B54F17FB07DA64991DA93 /* Resources */,
+				5E7FE519EEACD0DBC76AE18A /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				521EFE427EB539348BA4E7A2 /* PBXTargetDependency */,
+			);
+			name = Waqt;
+			packageProductDependencies = (
+			);
+			productName = Waqt;
+			productReference = F06DFE620983C41661E026BB /* Waqt.app */;
+			productType = "com.apple.product-type.application";
+		};
+		682E1792AAAB27246AA678DD /* WaqtUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9CD8F41B20853DEF82E61E01 /* Build configuration list for PBXNativeTarget "WaqtUITests" */;
+			buildPhases = (
+				8822D49FB6042D59A44A578B /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				9447114B838BA02669B4044B /* PBXTargetDependency */,
+			);
+			name = WaqtUITests;
+			packageProductDependencies = (
+			);
+			productName = WaqtUITests;
+			productReference = 296F4F5AB91248A0D7D8FEFC /* WaqtUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		EC727B2A96C4A67887A71285 /* WaqtTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9A1151911A2194107E8BC602 /* Build configuration list for PBXNativeTarget "WaqtTests" */;
+			buildPhases = (
+				5A3CB51FF6B6F24A23442298 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				D7B72D6D448BA70042A6A094 /* PBXTargetDependency */,
+			);
+			name = WaqtTests;
+			packageProductDependencies = (
+			);
+			productName = WaqtTests;
+			productReference = 7E34856D457B833210BA1B19 /* WaqtTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		2AAC3C240C1C8F653CD5CA9A /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					4BBFDC1758112892BC4138FB = {
+						DevelopmentTeam = LS39J8HZ3C;
+						ProvisioningStyle = Automatic;
+					};
+					589508989794AE81D3309E6C = {
+						DevelopmentTeam = LS39J8HZ3C;
+						ProvisioningStyle = Automatic;
+					};
+					682E1792AAAB27246AA678DD = {
+						DevelopmentTeam = LS39J8HZ3C;
+						TestTargetID = 589508989794AE81D3309E6C;
+					};
+					EC727B2A96C4A67887A71285 = {
+						DevelopmentTeam = LS39J8HZ3C;
+					};
+				};
+			};
+			buildConfigurationList = BC474A89496BAF409730E503 /* Build configuration list for PBXProject "Waqt" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 5D1B97E93734693980C6EC08;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = EA7BCABA544833308FD421F8 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				589508989794AE81D3309E6C /* Waqt */,
+				4BBFDC1758112892BC4138FB /* WaqtNotifContent */,
+				EC727B2A96C4A67887A71285 /* WaqtTests */,
+				682E1792AAAB27246AA678DD /* WaqtUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A30B54F17FB07DA64991DA93 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1AC10CD5E4E08CD1F835A8A5 /* Assets.xcassets in Resources */,
+				A299FE43BE0F94FD6C443E60 /* tap-chime.caf in Resources */,
+				7707F936861D45C1F6011881 /* tap-urgent.caf in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		37083B2ECD71AA78E511BE7E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F79FF2B30C8A36CAFA7C19B4 /* NotificationViewController.swift in Sources */,
+				947DF14E29292598D96DB37C /* WaqtLogo.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		3CF14AF10BA12558A0C9260C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E2C25DB5C763F933932819B9 /* CalendarView.swift in Sources */,
+				A2A1C472D9932C3D12FCB1DC /* CaptureParser.swift in Sources */,
+				23478EBCA3FC29CCF15C7C91 /* CaptureView.swift in Sources */,
+				4D11C71EB1AEFC0606EF8ADF /* EventKitProvider.swift in Sources */,
+				FF9B651335D5A3CAC42D6400 /* GeofenceManager.swift in Sources */,
+				9F165C647FD86C71B9BCB129 /* NotificationDelegate.swift in Sources */,
+				9DCC1CE6DFD54DDD732B8D75 /* NotificationScheduler.swift in Sources */,
+				28B33B2E33C2193F1C400236 /* PlaceEditView.swift in Sources */,
+				432B4B48CC5413D2E9DFBC45 /* RaceCoordinator.swift in Sources */,
+				116CA04B988EDD7BCBE03F93 /* Reminder.swift in Sources */,
+				D0AC8E1F2AAF74373FC451AD /* ReminderDetailView.swift in Sources */,
+				F032FD4D801B09441F1E72CE /* ReminderListView.swift in Sources */,
+				1812A27AF4218A612905A175 /* SavedPlace.swift in Sources */,
+				5472042A33BC41A79FCC5654 /* SavedPlacesView.swift in Sources */,
+				E161A9447DE1D890D05975AD /* Theme.swift in Sources */,
+				B6F3F2B8763F97686BFB970C /* VoiceCaptureController.swift in Sources */,
+				44AEF064726B3E63359970F7 /* WaqtApp.swift in Sources */,
+				7CD70B21939B430EEF8A7180 /* WaqtLogo.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5A3CB51FF6B6F24A23442298 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CB86732ECDFE9CBCBCA1BD88 /* CaptureParserTests.swift in Sources */,
+				B9EA74E11A008D672A350A85 /* SchedulingTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8822D49FB6042D59A44A578B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9AD8F66773FDF0BE54C21D4B /* WaqtUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		521EFE427EB539348BA4E7A2 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4BBFDC1758112892BC4138FB /* WaqtNotifContent */;
+			targetProxy = 0AEE52BC1B68644F45E086B7 /* PBXContainerItemProxy */;
+		};
+		9447114B838BA02669B4044B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 589508989794AE81D3309E6C /* Waqt */;
+			targetProxy = B42CD710F1647401BFE65CD1 /* PBXContainerItemProxy */;
+		};
+		D7B72D6D448BA70042A6A094 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 589508989794AE81D3309E6C /* Waqt */;
+			targetProxy = ABE012F811CA4CF27495C851 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		05B1FB8417D76B992BF4CC37 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.tap.WaqtTests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Waqt.app/Waqt";
+			};
+			name = Release;
+		};
+		12DFC4ADF425294FEAF0F296 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = NotifContent/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tap.reminders.notifcontent;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		38A4CEE31F668D7354EFFDA8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = NotifContent/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tap.reminders.notifcontent;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		9565642C27AEA261D7CC88A9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = LS39J8HZ3C;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		992123668805E978820377AB /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Waqt/Waqt.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Waqt;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Waqt shows your calendar events next to your reminders. It never changes your calendar.";
+				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "Waqt needs background location access so location reminders fire even when the app is closed.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Waqt uses your location to remind you when you arrive at or leave places.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Waqt uses the microphone so you can capture reminders by voice.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Waqt transcribes your voice to create reminders.";
+				INFOPLIST_KEY_UIBackgroundModes = location;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tap.reminders;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		A318AE6C96F1DC7B58C5F750 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Waqt/Waqt.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Waqt;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Waqt shows your calendar events next to your reminders. It never changes your calendar.";
+				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "Waqt needs background location access so location reminders fire even when the app is closed.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Waqt uses your location to remind you when you arrive at or leave places.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Waqt uses the microphone so you can capture reminders by voice.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Waqt transcribes your voice to create reminders.";
+				INFOPLIST_KEY_UIBackgroundModes = location;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tap.reminders;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		AA173D27EAFCDBE6D20AFEEF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.tap.WaqtTests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Waqt.app/Waqt";
+			};
+			name = Debug;
+		};
+		BB2062BB7DB4E77598A75D12 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.tap.WaqtUITests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Waqt;
+			};
+			name = Debug;
+		};
+		D8F5F5C51C6D073DEEBC1C08 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = LS39J8HZ3C;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		E1D71A0E33D11E1D02F63D2E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.tap.WaqtUITests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Waqt;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		32E053F419DEF58B7C3D1ECE /* Build configuration list for PBXNativeTarget "WaqtNotifContent" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				12DFC4ADF425294FEAF0F296 /* Debug */,
+				38A4CEE31F668D7354EFFDA8 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		9A1151911A2194107E8BC602 /* Build configuration list for PBXNativeTarget "WaqtTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA173D27EAFCDBE6D20AFEEF /* Debug */,
+				05B1FB8417D76B992BF4CC37 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		9CD8F41B20853DEF82E61E01 /* Build configuration list for PBXNativeTarget "WaqtUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BB2062BB7DB4E77598A75D12 /* Debug */,
+				E1D71A0E33D11E1D02F63D2E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		BC474A89496BAF409730E503 /* Build configuration list for PBXProject "Waqt" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D8F5F5C51C6D073DEEBC1C08 /* Debug */,
+				9565642C27AEA261D7CC88A9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		F54130CA5323F1F982E2FCA5 /* Build configuration list for PBXNativeTarget "Waqt" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A318AE6C96F1DC7B58C5F750 /* Debug */,
+				992123668805E978820377AB /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 2AAC3C240C1C8F653CD5CA9A /* Project object */;
+}

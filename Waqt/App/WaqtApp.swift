@@ -3,7 +3,7 @@ import SwiftData
 import UserNotifications
 
 @main
-struct TapApp: App {
+struct WaqtApp: App {
     let container: ModelContainer
     @StateObject private var geofence = GeofenceManager.shared
     @Environment(\.scenePhase) private var scenePhase

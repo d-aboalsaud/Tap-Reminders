@@ -48,7 +48,7 @@ The race trick: iOS can't rewrite a *delivered* notification, but it **can** rew
 ```bash
 brew install xcodegen
 xcodegen generate
-open Tap.xcodeproj
+open Waqt.xcodeproj
 ```
 
 Runs in the Simulator out of the box. For a real device, set your Team under **Signing & Capabilities**. Voice capture and real geofencing need a physical iPhone.
@@ -56,7 +56,7 @@ Runs in the Simulator out of the box. For a real device, set your Team under **S
 ## Testing
 
 ```bash
-xcodebuild test -scheme Tap -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
+xcodebuild test -scheme Waqt -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
 ```
 
 XCUITest covers: place creation on the map, time-only capture, both-conditions race capture, `!!` urgency, and the place-deletion warning. `test9_screenshotTour` regenerates the screenshots above.

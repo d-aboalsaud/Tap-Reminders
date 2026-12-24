@@ -1,6 +1,6 @@
 import XCTest
 import SwiftData
-@testable import Tap
+@testable import Waqt
 
 /// What the capture box understands: times, places, both, intervals,
 /// recurrence and urgency — and what's left over as the reminder text.

@@ -15,10 +15,10 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "A061BB0CACD0836AF3A4D360"
-               BuildableName = "Tap.app"
-               BlueprintName = "Tap"
-               ReferencedContainer = "container:Tap.xcodeproj">
+               BlueprintIdentifier = "589508989794AE81D3309E6C"
+               BuildableName = "Waqt.app"
+               BlueprintName = "Waqt"
+               ReferencedContainer = "container:Waqt.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
          <BuildActionEntry
@@ -29,10 +29,10 @@
             buildForAnalyzing = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "E34E80C838999419280C5028"
-               BuildableName = "TapTests.xctest"
-               BlueprintName = "TapTests"
-               ReferencedContainer = "container:Tap.xcodeproj">
+               BlueprintIdentifier = "EC727B2A96C4A67887A71285"
+               BuildableName = "WaqtTests.xctest"
+               BlueprintName = "WaqtTests"
+               ReferencedContainer = "container:Waqt.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
          <BuildActionEntry
@@ -43,10 +43,10 @@
             buildForAnalyzing = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "317A1D180198B26089731790"
-               BuildableName = "TapUITests.xctest"
-               BlueprintName = "TapUITests"
-               ReferencedContainer = "container:Tap.xcodeproj">
+               BlueprintIdentifier = "682E1792AAAB27246AA678DD"
+               BuildableName = "WaqtUITests.xctest"
+               BlueprintName = "WaqtUITests"
+               ReferencedContainer = "container:Waqt.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -60,10 +60,10 @@
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "A061BB0CACD0836AF3A4D360"
-            BuildableName = "Tap.app"
-            BlueprintName = "Tap"
-            ReferencedContainer = "container:Tap.xcodeproj">
+            BlueprintIdentifier = "589508989794AE81D3309E6C"
+            BuildableName = "Waqt.app"
+            BlueprintName = "Waqt"
+            ReferencedContainer = "container:Waqt.xcodeproj">
          </BuildableReference>
       </MacroExpansion>
       <Testables>
@@ -72,10 +72,10 @@
             parallelizable = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "E34E80C838999419280C5028"
-               BuildableName = "TapTests.xctest"
-               BlueprintName = "TapTests"
-               ReferencedContainer = "container:Tap.xcodeproj">
+               BlueprintIdentifier = "EC727B2A96C4A67887A71285"
+               BuildableName = "WaqtTests.xctest"
+               BlueprintName = "WaqtTests"
+               ReferencedContainer = "container:Waqt.xcodeproj">
             </BuildableReference>
          </TestableReference>
          <TestableReference
@@ -83,10 +83,10 @@
             parallelizable = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "317A1D180198B26089731790"
-               BuildableName = "TapUITests.xctest"
-               BlueprintName = "TapUITests"
-               ReferencedContainer = "container:Tap.xcodeproj">
+               BlueprintIdentifier = "682E1792AAAB27246AA678DD"
+               BuildableName = "WaqtUITests.xctest"
+               BlueprintName = "WaqtUITests"
+               ReferencedContainer = "container:Waqt.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
@@ -107,10 +107,10 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "A061BB0CACD0836AF3A4D360"
-            BuildableName = "Tap.app"
-            BlueprintName = "Tap"
-            ReferencedContainer = "container:Tap.xcodeproj">
+            BlueprintIdentifier = "589508989794AE81D3309E6C"
+            BuildableName = "Waqt.app"
+            BlueprintName = "Waqt"
+            ReferencedContainer = "container:Waqt.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
       <CommandLineArguments>
@@ -126,10 +126,10 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "A061BB0CACD0836AF3A4D360"
-            BuildableName = "Tap.app"
-            BlueprintName = "Tap"
-            ReferencedContainer = "container:Tap.xcodeproj">
+            BlueprintIdentifier = "589508989794AE81D3309E6C"
+            BuildableName = "Waqt.app"
+            BlueprintName = "Waqt"
+            ReferencedContainer = "container:Waqt.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

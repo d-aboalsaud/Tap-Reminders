@@ -23,7 +23,7 @@ struct StayedPlace: Codable, Identifiable, Equatable {
 /// Which stays are worth suggesting as saved places. Plain data, no location
 /// services, so the rules can be tested.
 struct StayLog: Codable {
-    static let minimumStay: TimeInterval = 2 * 3600
+    static let minimumStay: TimeInterval = 3 * 3600
     /// Stays closer together than this are the same place.
     static let samePlaceMeters: Double = 150
     private static let keepFor: TimeInterval = 60 * 86400

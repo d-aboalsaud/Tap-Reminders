@@ -135,12 +135,19 @@ final class SchedulingTests: XCTestCase {
         XCTAssertTrue(log.suggestions(now: noon, saved: []).isEmpty, "dismissed")
     }
 
-    func testCurrentStayIsSuggestedAfterTwoHours() {
+    func testCurrentStayIsSuggestedAfterThreeHours() {
         var log = StayLog()
         let start = day(2027, 1, 4, hour: 9)
         log.arrived(latitude: 21.5, longitude: 39.1, at: start)
         XCTAssertTrue(log.suggestions(now: start.addingTimeInterval(3600), saved: []).isEmpty)
         XCTAssertEqual(log.suggestions(now: start.addingTimeInterval(3 * 3600), saved: []).count, 1)
+    }
+
+    func testWhichIPhonesHaveAnActionButton() {
+        XCTAssertTrue(ActionButtonGuide.hasActionButton(model: "iPhone16,1"), "15 Pro")
+        XCTAssertTrue(ActionButtonGuide.hasActionButton(model: "iPhone17,3"), "16")
+        XCTAssertFalse(ActionButtonGuide.hasActionButton(model: "iPhone15,4"), "15")
+        XCTAssertFalse(ActionButtonGuide.hasActionButton(model: "arm64"))
     }
 
     // MARK: - Interval budget

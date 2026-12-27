@@ -11,6 +11,7 @@ struct SavedPlacesView: View {
     @State private var editingPlace: SavedPlace?
     @State private var showAdd = false
     @State private var addingStay: StayedPlace?
+    @State private var showActionButtonGuide = false
     @ObservedObject private var visits = VisitStore.shared
     @State private var pendingDeletion: SavedPlace?
 
@@ -25,6 +26,7 @@ struct SavedPlacesView: View {
                     )
                     .listRowSeparator(.hidden)
                 }
+                ActionButtonTip { showActionButtonGuide = true }
                 suggestionSection
                 ForEach(places) { place in
                     Button {
@@ -60,6 +62,7 @@ struct SavedPlacesView: View {
                 }
             }
             .navigationTitle("Places")
+            .sheet(isPresented: $showActionButtonGuide) { ActionButtonGuide() }
             .fullScreenCover(item: $addingStay) { stay in
                 PlaceEditView(place: nil, suggestion: PickedSpot(
                     name: stay.name ?? "",
@@ -160,7 +163,7 @@ struct SavedPlacesView: View {
                 }
             ))
         } footer: {
-            Text("Waqt notices where you stay for 2 hours or more. This stays on your iPhone, and turning it off erases it.")
+            Text("Waqt notices where you stay for 3 hours or more. This stays on your iPhone, and turning it off erases it.")
         }
     }
 

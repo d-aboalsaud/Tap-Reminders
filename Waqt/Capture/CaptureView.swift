@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import Combine
+import UIKit
 
 /// The capture screen. Sub-3-second philosophy: auto-commit, no confirm screen.
 /// Live chips under the input show what the parser understood in real time;
@@ -18,6 +19,8 @@ struct CaptureView: View {
     @State private var isUrgent = false
     @State private var justSaved: Reminder?
     @State private var hintIndex = 0
+    @State private var keyboardTop: CGFloat = .infinity
+    @State private var showActionButtonGuide = false
     @FocusState private var textFocused: Bool
 
     private static let hints = [
@@ -49,36 +52,25 @@ struct CaptureView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 24) {
-                HStack {
-                    WaqtLogo(size: 40, textColor: .tapIndigo, pinColor: .tapBlue)
-                    Spacer()
+            GeometryReader { screen in
+                // How much of this screen the keyboard covers. Measured rather
+                // than left to iOS, which can miss the first keyboard after
+                // launch; when iOS does move the screen up, this is zero.
+                let covered = max(0, screen.frame(in: .global).maxY - keyboardTop)
+                VStack(spacing: 0) {
+                    GeometryReader { space in
+                        ScrollView {
+                            captureContent.frame(minHeight: space.size.height)
+                        }
+                        .scrollBounceBehavior(.basedOnSize)
+                    }
+                    // Outside the scrolling part, so tall content can't push it
+                    // under the keyboard.
+                    bottomBar
                 }
-                .padding(.top, 8)
-
-                Spacer()
-
-                if mode == .voice {
-                    voiceUI
-                } else {
-                    textUI
-                }
-
-                // Animation scoped to the chips only — animating the whole
-                // stack on every keystroke breaks TextField text rendering.
-                liveChips
-                    .animation(.snappy(duration: 0.25), value: currentInput)
-                    .animation(.snappy(duration: 0.25), value: isUrgent)
-
-                Spacer()
+                .padding(.bottom, covered)
             }
-            .padding()
-            // Pinned to the bottom of the free space, so it rides on top of the
-            // keyboard. A keyboard toolbar can be missing the first time the
-            // keyboard opens, so nothing here depends on one.
-            .safeAreaInset(edge: .bottom) { bottomBar }
-            .contentShape(Rectangle())
-            .onTapGesture { textFocused = false }
+            .onReceive(Self.keyboardFrames) { keyboardTop = $0 }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -86,6 +78,11 @@ struct CaptureView: View {
                         Picker("Appearance", selection: $appearanceModeRaw) {
                             ForEach(AppearanceMode.allCases) { mode in
                                 Label(mode.label, systemImage: mode.icon).tag(mode.rawValue)
+                            }
+                        }
+                        if ActionButtonGuide.isAvailable {
+                            Button("Open Waqt with the Action Button", systemImage: "button.vertical.left.press") {
+                                showActionButtonGuide = true
                             }
                         }
                     } label: {
@@ -102,6 +99,13 @@ struct CaptureView: View {
                     textFocused = true
                 }
             }
+            .onReceive(router.$captureStart) { start in
+                guard let start else { return }
+                begin(start)
+                // After this update: clearing it while it is being set would be lost.
+                Task { @MainActor in router.captureStart = nil }
+            }
+            .sheet(isPresented: $showActionButtonGuide) { ActionButtonGuide() }
             .sheet(item: $justSaved) { reminder in
                 NavigationStack {
                     ReminderDetailView(reminder: reminder)
@@ -112,6 +116,68 @@ struct CaptureView: View {
                         }
                 }
                 .presentationDetents([.large])
+            }
+        }
+    }
+
+    private var captureContent: some View {
+        VStack(spacing: textFocused ? 12 : 24) {
+            HStack {
+                WaqtLogo(size: 40, textColor: .tapIndigo, pinColor: .tapBlue)
+                Spacer()
+            }
+
+            Spacer(minLength: 0)
+
+            if mode == .voice {
+                voiceUI
+            } else {
+                textUI
+            }
+
+            // Animation scoped to the chips only — animating the whole
+            // stack on every keystroke breaks TextField text rendering.
+            liveChips
+                .animation(.snappy(duration: 0.25), value: currentInput)
+                .animation(.snappy(duration: 0.25), value: isUrgent)
+
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal)
+        .padding(.vertical, 8)
+        .contentShape(Rectangle())
+        .onTapGesture { textFocused = false }
+    }
+
+    /// Top edge of the keyboard on screen; infinity when it is hidden.
+    private static let keyboardFrames: AnyPublisher<CGFloat, Never> = {
+        let center = NotificationCenter.default
+        let moved = Publishers.MergeMany(
+            [
+                UIResponder.keyboardWillShowNotification,
+                UIResponder.keyboardDidShowNotification,
+                UIResponder.keyboardWillChangeFrameNotification,
+                UIResponder.keyboardDidChangeFrameNotification,
+            ].map { center.publisher(for: $0) }
+        )
+        .compactMap { ($0.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect)?.minY }
+        let hidden = center.publisher(for: UIResponder.keyboardDidHideNotification)
+            .map { _ in CGFloat.infinity }
+        return moved.merge(with: hidden).eraseToAnyPublisher()
+    }()
+
+    /// Started from the Action Button or Siri.
+    private func begin(_ start: AppRouter.CaptureStart) {
+        justSaved = nil
+        lastModeRaw = (start == .voice ? CaptureMode.voice : .text).rawValue
+        Task { @MainActor in
+            // Let the screen for that mode appear first.
+            try? await Task.sleep(for: .milliseconds(500))
+            if start == .text {
+                textFocused = true
+            } else if !voice.isRecording {
+                textFocused = false
+                voice.start()
             }
         }
     }

@@ -14,6 +14,9 @@ struct ReminderDetailView: View {
 
     @State private var showLocationEditor = false
     @State private var showAlarmDenied = false
+    @State private var waitingForAlarmAccess = false
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         Form {
@@ -62,10 +65,23 @@ struct ReminderDetailView: View {
         .navigationTitle("Edit")
         .navigationBarTitleDisplayMode(.inline)
         .onDisappear { persist() }
-        .alert("Alarms are turned off", isPresented: $showAlarmDenied) {
-            Button("OK", role: .cancel) {}
+        .alert("Allow alarms for Waqt", isPresented: $showAlarmDenied) {
+            Button("Open Settings") {
+                // iOS asks only once; after a no, the switch is on Waqt's Settings page.
+                waitingForAlarmAccess = true
+                if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+            }
+            Button("Not now", role: .cancel) {}
         } message: {
-            Text("To use alarms, allow them for Waqt in the Settings app. Until then you'll get a normal notification.")
+            Text("Turn on Alarms on the next screen, then come back to Waqt. If the alarm is still off, tap the switch once more.")
+        }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active, waitingForAlarmAccess else { return }
+            waitingForAlarmAccess = false
+            if AlarmScheduler.isAllowed {
+                reminder.usesAlarm = true
+                persist()
+            }
         }
         .sheet(isPresented: $showLocationEditor) {
             LocationConditionEditor(reminder: reminder) { persist() }

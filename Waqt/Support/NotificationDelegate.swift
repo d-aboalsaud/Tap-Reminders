@@ -10,6 +10,15 @@ final class AppRouter: ObservableObject {
     @Published var selectedTab: Int = 0
     /// Bumped to ask the capture screen to focus its text field (fast-capture reset).
     @Published var captureFocusRequest: UUID?
+    /// Set by the Action Button and Siri; the capture screen starts it and clears it.
+    @Published var captureStart: CaptureStart?
+    enum CaptureStart { case voice, text }
+
+    func startCapture(_ start: CaptureStart) {
+        selectedTab = 0
+        captureStart = start
+    }
+
     /// Set when the user interacted with a notification — suppresses the
     /// fast-capture reset that would otherwise steal the navigation.
     var lastNotificationInteraction: Date?

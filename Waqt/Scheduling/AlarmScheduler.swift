@@ -18,6 +18,13 @@ enum AlarmScheduler {
         return false
     }
 
+    static var isAllowed: Bool {
+        #if canImport(AlarmKit)
+        if #available(iOS 26.0, *) { return AlarmManager.shared.authorizationState == .authorized }
+        #endif
+        return false
+    }
+
     /// Asks for permission if needed. False when the user said no.
     static func requestAccess() async -> Bool {
         #if canImport(AlarmKit)

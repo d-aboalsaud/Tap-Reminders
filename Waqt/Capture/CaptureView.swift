@@ -71,15 +71,12 @@ struct CaptureView: View {
                     .animation(.snappy(duration: 0.25), value: isUrgent)
 
                 Spacer()
-
-                // While typing, the switch moves into the bar above the
-                // keyboard (see textUI), where the keyboard can't cover it.
-                if mode == .voice || !textFocused {
-                    modeToggle
-                        .frame(maxWidth: 240)
-                }
             }
             .padding()
+            // Pinned to the bottom of the free space, so it rides on top of the
+            // keyboard. A keyboard toolbar can be missing the first time the
+            // keyboard opens, so nothing here depends on one.
+            .safeAreaInset(edge: .bottom) { bottomBar }
             .contentShape(Rectangle())
             .onTapGesture { textFocused = false }
             .navigationBarTitleDisplayMode(.inline)
@@ -231,19 +228,6 @@ struct CaptureView: View {
                 }
                 .padding()
                 .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 14))
-                .toolbar {
-                    ToolbarItemGroup(placement: .keyboard) {
-                        modeToggle
-                            .frame(width: 200)
-                        Spacer()
-                        Button {
-                            textFocused = false
-                        } label: {
-                            Image(systemName: "keyboard.chevron.compact.down")
-                        }
-                        .accessibilityLabel("Hide keyboard")
-                    }
-                }
 
             urgencyToggle
 
@@ -265,7 +249,13 @@ struct CaptureView: View {
             .accessibilityIdentifier("captureSubmit")
             .disabled(text.trimmingCharacters(in: .whitespaces).isEmpty)
         }
-        .onAppear { textFocused = true }
+        .task {
+            // Focusing before the screen has settled at launch opens the
+            // keyboard without moving the layout up, hiding the switch.
+            try? await Task.sleep(for: .milliseconds(350))
+            guard !Task.isCancelled else { return }
+            textFocused = true
+        }
     }
 
     private var urgencyToggle: some View {
@@ -284,6 +274,26 @@ struct CaptureView: View {
                 )
         }
         .accessibilityLabel(isUrgent ? "Urgent on" : "Urgent off")
+    }
+
+    private var bottomBar: some View {
+        modeToggle
+            .frame(width: 220)
+            .frame(maxWidth: .infinity)
+            .overlay(alignment: .trailing) {
+                if textFocused {
+                    Button {
+                        textFocused = false
+                    } label: {
+                        Image(systemName: "keyboard.chevron.compact.down")
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("Hide keyboard")
+                }
+            }
+            .padding(.horizontal)
+            .padding(.vertical, 8)
     }
 
     private var modeToggle: some View {

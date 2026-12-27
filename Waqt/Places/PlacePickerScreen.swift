@@ -1,0 +1,463 @@
+import SwiftUI
+import MapKit
+
+/// A spot chosen on the map.
+struct PickedSpot {
+    var name: String
+    var coordinate: CLLocationCoordinate2D
+    var radius: Double
+}
+
+/// Full-screen map with a search bar on top, the way map apps work: type and
+/// pick a suggestion, or tap the map. A card at the bottom names and saves it.
+struct PlacePickerScreen: View {
+    @Environment(\.dismiss) private var dismiss
+
+    let start: PickedSpot?
+    /// Saved places need a name; a one-off spot doesn't.
+    let nameRequired: Bool
+    let onSave: (PickedSpot) -> Void
+
+    @StateObject private var search = PlaceSearch()
+    @State private var query = ""
+    @State private var results: [MKMapItem] = []
+    @State private var message: String?
+    @State private var isSearching = false
+
+    @State private var pin: CLLocationCoordinate2D?
+    @State private var name = ""
+    /// The name the map gave, so picking another spot replaces it but never
+    /// replaces a name the user typed.
+    @State private var nameFromMap: String?
+    @State private var address: String?
+    @State private var radius: Double = 150
+
+    @State private var camera: MapCameraPosition = .userLocation(
+        fallback: .region(MKCoordinateRegion(
+            center: CLLocationCoordinate2D(latitude: 30.0444, longitude: 31.2357),
+            span: MKCoordinateSpan(latitudeDelta: 0.05, longitudeDelta: 0.05)
+        ))
+    )
+    @State private var visibleRegion: MKCoordinateRegion?
+    /// Last known position, for the distances in the results.
+    @State private var here: CLLocation?
+    @State private var mapHeight: CGFloat = 700
+    /// Bumped on every pick or search, so a slow answer to an old one is ignored.
+    @State private var request = 0
+
+    @FocusState private var focus: Field?
+    private enum Field { case search, name }
+
+    private static let barHeight: CGFloat = 52
+
+    init(start: PickedSpot? = nil, nameRequired: Bool, onSave: @escaping (PickedSpot) -> Void) {
+        self.start = start
+        self.nameRequired = nameRequired
+        self.onSave = onSave
+    }
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            map
+            VStack(spacing: 8) {
+                searchBar
+                if focus != .name { searchPanel }
+            }
+            .padding(.horizontal, 12)
+            .padding(.top, 8)
+        }
+        .onAppear(perform: loadStart)
+        .onChange(of: query) { _, text in
+            guard focus == .search else { return }
+            // Typing again starts a new search.
+            request += 1
+            isSearching = false
+            results = []
+            message = nil
+            search.suggest(for: text, near: visibleRegion)
+        }
+    }
+
+    // MARK: - Map
+
+    private var map: some View {
+        MapReader { proxy in
+            Map(position: $camera) {
+                UserAnnotation()
+                ForEach(results, id: \.self) { item in
+                    Marker(item.name ?? "Place", coordinate: item.placemark.coordinate)
+                        .tint(.red)
+                }
+                if let pin {
+                    Marker(name.isEmpty ? "Here" : name, coordinate: pin)
+                        .tint(Color.tapBlue)
+                    MapCircle(center: pin, radius: radius)
+                        .foregroundStyle(Color.tapBlue.opacity(0.15))
+                        .stroke(Color.tapBlue, lineWidth: 1.5)
+                }
+            }
+            .mapControls {
+                MapUserLocationButton()
+                MapCompass()
+            }
+            .onMapCameraChange { visibleRegion = $0.region }
+            .onTapGesture { point in tapMap(at: point, proxy) }
+            .background(GeometryReader { geometry in
+                Color.clear
+                    .onAppear { mapHeight = geometry.size.height }
+            })
+            // Keeps the location button and the pin clear of the search bar.
+            .safeAreaPadding(.top, Self.barHeight + 12)
+            .safeAreaInset(edge: .bottom) {
+                if focus != .search && results.isEmpty { bottomCard }
+            }
+        }
+    }
+
+    private func tapMap(at point: CGPoint, _ proxy: MapProxy) {
+        // With the keyboard up, the first tap only closes it.
+        if focus != nil {
+            focus = nil
+            return
+        }
+        // Tapping one of the red result pins picks it. The balloon sits above its spot.
+        let tapped = results.first { item in
+            guard let spot = proxy.convert(item.placemark.coordinate, to: .local) else { return false }
+            return abs(spot.x - point.x) < 22 && point.y > spot.y - 44 && point.y < spot.y + 14
+        }
+        if let tapped {
+            pick(tapped)
+        } else if let coordinate = proxy.convert(point, from: .local) {
+            drop(at: coordinate)
+        }
+    }
+
+    // MARK: - Search bar
+
+    private var searchBar: some View {
+        HStack(spacing: 4) {
+            Button {
+                dismiss()
+            } label: {
+                Image(systemName: "chevron.backward")
+                    .font(.body.weight(.semibold))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel("Cancel")
+
+            TextField("Search here", text: $query)
+                .focused($focus, equals: .search)
+                .submitLabel(.search)
+                .autocorrectionDisabled()
+                .onSubmit(searchTyped)
+                .accessibilityIdentifier("placeSearchField")
+
+            if isSearching {
+                ProgressView().frame(width: 44, height: 44)
+            } else if !query.isEmpty {
+                Button(action: clearSearch) {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(Color.secondary)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Clear search")
+            }
+        }
+        .padding(.horizontal, 4)
+        .frame(height: Self.barHeight)
+        .background(.regularMaterial, in: Capsule())
+        .shadow(color: .black.opacity(0.18), radius: 8, y: 2)
+    }
+
+    // MARK: - Suggestions and results
+
+    /// Short enough that the map stays visible underneath.
+    @ViewBuilder
+    private var searchPanel: some View {
+        if let message {
+            Text(message)
+                .font(.subheadline)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding()
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20))
+        } else if !results.isEmpty {
+            panel {
+                ForEach(results, id: \.self) { item in
+                    row(
+                        icon: "mappin.circle.fill",
+                        title: item.name ?? "Place",
+                        subtitle: [distanceText(to: item), item.placemark.title]
+                            .compactMap { $0 }.joined(separator: " · ")
+                    ) { pick(item) }
+                }
+            }
+        } else if focus == .search && !search.suggestions.isEmpty && !query.isEmpty {
+            panel {
+                ForEach(search.suggestions, id: \.self) { suggestion in
+                    row(icon: "magnifyingglass", title: suggestion.title, subtitle: suggestion.subtitle) {
+                        choose(suggestion)
+                    }
+                }
+            }
+        }
+    }
+
+    private func panel<Rows: View>(@ViewBuilder rows: () -> Rows) -> some View {
+        ScrollView {
+            VStack(spacing: 0) { rows() }
+        }
+        .frame(maxHeight: 280)
+        .fixedSize(horizontal: false, vertical: true)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20))
+        .clipShape(RoundedRectangle(cornerRadius: 20))
+        .shadow(color: .black.opacity(0.18), radius: 8, y: 2)
+    }
+
+    private func row(icon: String, title: String, subtitle: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image(systemName: icon)
+                    .font(.title3)
+                    .foregroundStyle(Color.secondary)
+                    .frame(width: 28)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).foregroundStyle(Color.primary).lineLimit(1)
+                    if !subtitle.isEmpty {
+                        Text(subtitle)
+                            .font(.caption)
+                            .foregroundStyle(Color.secondary)
+                            .lineLimit(1)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func distanceText(to item: MKMapItem) -> String? {
+        guard let here else { return nil }
+        let c = item.placemark.coordinate
+        let meters = here.distance(from: CLLocation(latitude: c.latitude, longitude: c.longitude))
+        return Measurement(value: meters, unit: UnitLength.meters)
+            .formatted(.measurement(width: .abbreviated, usage: .road))
+    }
+
+    private func clearSearch() {
+        request += 1
+        isSearching = false
+        query = ""
+        results = []
+        message = nil
+        search.suggest(for: "", near: nil)
+        focus = .search
+    }
+
+    private func choose(_ suggestion: MKLocalSearchCompletion) {
+        focus = nil
+        query = suggestion.title
+        run { await PlaceSearch.places(for: suggestion) }
+    }
+
+    private func searchTyped() {
+        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        focus = nil
+        let region = visibleRegion
+        run { await PlaceSearch.places(matching: text, near: region) }
+    }
+
+    /// One match goes straight to the pin; several are listed and shown on the map.
+    private func run(_ find: @escaping () async -> [MKMapItem]) {
+        request += 1
+        let mine = request
+        isSearching = true
+        results = []
+        message = nil
+        here = CLLocationManager().location
+        Task { @MainActor in
+            let found = await find()
+            guard mine == request else { return }
+            isSearching = false
+            if found.isEmpty {
+                message = "Nothing found. Try another name, or tap the map."
+            } else if found.count == 1 {
+                pick(found[0])
+            } else {
+                pin = nil
+                results = found
+                withAnimation { camera = .automatic } // fits all the pins
+            }
+        }
+    }
+
+    // MARK: - Picking
+
+    private func pick(_ item: MKMapItem) {
+        request += 1
+        results = []
+        message = nil
+        query = item.name ?? query
+        place(at: item.placemark.coordinate, name: item.name, address: item.placemark.title)
+        moveCamera(to: item.placemark.coordinate)
+    }
+
+    private func drop(at coordinate: CLLocationCoordinate2D, reach fixedReach: Double? = nil) {
+        request += 1
+        let mine = request
+        results = []
+        message = nil
+        query = ""
+        place(at: coordinate, name: nil, address: nil)
+        // About a fingertip on the map, in meters.
+        let metersPerPoint = (visibleRegion?.span.latitudeDelta ?? 0.05) * 111_000 / Double(max(mapHeight, 1))
+        let reach = fixedReach ?? metersPerPoint * 22
+        Task { @MainActor in
+            // Zoomed far out, a fingertip covers whole streets: don't guess a shop.
+            if reach <= 100, let item = await PlaceSearch.landmark(at: coordinate, within: max(reach, 15)) {
+                guard mine == request else { return }
+                place(at: item.placemark.coordinate, name: item.name, address: item.placemark.title)
+                return
+            }
+            let found = await PlaceSearch.address(at: coordinate)
+            guard mine == request else { return }
+            address = found
+        }
+    }
+
+    private func useCurrentLocation() {
+        guard let location = CLLocationManager().location else {
+            message = "Can't find where you are yet. Check that Waqt can use your location, then try again."
+            return
+        }
+        moveCamera(to: location.coordinate)
+        drop(at: location.coordinate, reach: 40)
+    }
+
+    private func place(at coordinate: CLLocationCoordinate2D, name found: String?, address: String?) {
+        pin = coordinate
+        self.address = address
+        if name.isEmpty || name == nameFromMap {
+            name = found ?? ""
+            nameFromMap = found
+        }
+    }
+
+    private func moveCamera(to coordinate: CLLocationCoordinate2D, animated: Bool = true) {
+        let size = max(radius * 6, 800)
+        let position = MapCameraPosition.region(MKCoordinateRegion(
+            center: coordinate, latitudinalMeters: size, longitudinalMeters: size
+        ))
+        if animated {
+            withAnimation { camera = position }
+        } else {
+            camera = position
+        }
+    }
+
+    // MARK: - Bottom card
+
+    private static let sizes: [(label: String, icon: String, meters: Double)] = [
+        ("House", "house.fill", 150),
+        ("Mall", "bag.fill", 500),
+        ("Airport", "airplane", 900),
+    ]
+
+    @ViewBuilder
+    private var bottomCard: some View {
+        Group {
+            if pin == nil {
+                VStack(spacing: 12) {
+                    Label("Tap the map to choose a place", systemImage: "hand.tap.fill")
+                        .font(.headline)
+                    Button(action: useCurrentLocation) {
+                        Label("Use where I am now", systemImage: "location.fill")
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 6)
+                    }
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.capsule)
+                }
+                .frame(maxWidth: .infinity)
+            } else {
+                VStack(alignment: .leading, spacing: 12) {
+                    TextField("Home, Work, Gym…", text: $name)
+                        .font(.title3.weight(.semibold))
+                        .focused($focus, equals: .name)
+                        .submitLabel(.done)
+                    if let address {
+                        Text(address)
+                            .font(.footnote)
+                            .foregroundStyle(Color.secondary)
+                            .lineLimit(2)
+                    }
+                    sizeControls
+                    Button(action: save) {
+                        Text("Save")
+                            .font(.headline)
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14)
+                            .background(LinearGradient.tapBrand.opacity(canSave ? 1 : 0.35), in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(!canSave)
+                }
+            }
+        }
+        .padding(16)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 24))
+        .shadow(color: .black.opacity(0.18), radius: 8, y: 2)
+        .padding(.horizontal, 12)
+        .padding(.bottom, 8)
+    }
+
+    private var sizeControls: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Area: \(Int(radius)) m around the pin").font(.footnote).foregroundStyle(Color.secondary)
+            HStack(spacing: 8) {
+                ForEach(Self.sizes, id: \.label) { size in
+                    let selected = radius == size.meters
+                    Button {
+                        radius = size.meters
+                        if let pin { moveCamera(to: pin) }
+                    } label: {
+                        Label(size.label, systemImage: size.icon)
+                            .font(.subheadline.weight(.medium))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.capsule)
+                    .tint(selected ? Color.tapBlue : Color.secondary)
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+                }
+            }
+            Slider(value: $radius, in: 50...1000, step: 25)
+                .accessibilityLabel("Area in meters")
+        }
+    }
+
+    private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var canSave: Bool { pin != nil && (!nameRequired || !trimmedName.isEmpty) }
+
+    private func save() {
+        guard let pin, canSave else { return }
+        onSave(PickedSpot(name: trimmedName, coordinate: pin, radius: radius))
+        dismiss()
+    }
+
+    private func loadStart() {
+        guard let start, pin == nil else { return }
+        name = start.name
+        pin = start.coordinate
+        radius = start.radius
+        moveCamera(to: start.coordinate, animated: false)
+    }
+}

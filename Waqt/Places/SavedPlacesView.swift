@@ -10,6 +10,8 @@ struct SavedPlacesView: View {
 
     @State private var editingPlace: SavedPlace?
     @State private var showAdd = false
+    @State private var addingStay: StayedPlace?
+    @ObservedObject private var visits = VisitStore.shared
     @State private var pendingDeletion: SavedPlace?
 
     var body: some View {
@@ -23,6 +25,7 @@ struct SavedPlacesView: View {
                     )
                     .listRowSeparator(.hidden)
                 }
+                suggestionSection
                 ForEach(places) { place in
                     Button {
                         editingPlace = place
@@ -57,6 +60,13 @@ struct SavedPlacesView: View {
                 }
             }
             .navigationTitle("Places")
+            .fullScreenCover(item: $addingStay) { stay in
+                PlaceEditView(place: nil, suggestion: PickedSpot(
+                    name: stay.name ?? "",
+                    coordinate: CLLocationCoordinate2D(latitude: stay.latitude, longitude: stay.longitude),
+                    radius: 150
+                ))
+            }
             .toolbar {
                 Button {
                     showAdd = true
@@ -65,10 +75,10 @@ struct SavedPlacesView: View {
                 }
                 .accessibilityIdentifier("addPlaceButton")
             }
-            .sheet(isPresented: $showAdd) {
+            .fullScreenCover(isPresented: $showAdd) {
                 PlaceEditView(place: nil)
             }
-            .sheet(item: $editingPlace) { place in
+            .fullScreenCover(item: $editingPlace) { place in
                 PlaceEditView(place: place)
             }
             .confirmationDialog(
@@ -93,6 +103,64 @@ struct SavedPlacesView: View {
                     }
                 }
             }
+        }
+    }
+
+    // MARK: - "You stayed here" suggestions
+
+    @ViewBuilder
+    private var suggestionSection: some View {
+        let stays = visits.suggestions(excluding: places)
+        if !stays.isEmpty {
+            Section("Suggested for you") {
+                ForEach(stays) { stay in
+                    HStack(spacing: 12) {
+                        Button {
+                            addingStay = stay
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: "plus.circle.fill")
+                                    .font(.title2)
+                                    .foregroundStyle(Color.tapBlue)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Add \(stay.name ?? "this place") to your places")
+                                        .foregroundStyle(Color.primary)
+                                    Text(stay.stayText)
+                                        .font(.caption)
+                                        .foregroundStyle(Color.secondary)
+                                }
+                                Spacer(minLength: 0)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.borderless)
+
+                        Button {
+                            visits.dismiss(stay)
+                        } label: {
+                            Image(systemName: "xmark")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(Color.secondary)
+                                .frame(width: 44, height: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel("Don't suggest this place")
+                    }
+                }
+            }
+            .task(id: stays.map(\.id)) { await visits.loadNames(for: stays) }
+        }
+        Section {
+            Toggle("Suggest places I stay at", isOn: Binding(
+                get: { visits.isEnabled },
+                set: { on in
+                    visits.setEnabled(on)
+                    if on { geofence.requestPermissions() }
+                }
+            ))
+        } footer: {
+            Text("Waqt notices where you stay for 2 hours or more. This stays on your iPhone, and turning it off erases it.")
         }
     }
 

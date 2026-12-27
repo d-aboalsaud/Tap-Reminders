@@ -96,14 +96,7 @@ final class WaqtUITests: XCTestCase {
         goToTab("Places")
         app.buttons["addPlaceButton"].tap()
 
-        let nameField = app.textFields["Home, Work, Gym…"]
-        XCTAssertTrue(nameField.waitForExistence(timeout: 3))
-        nameField.tap()
-        nameField.typeText("Work")
-
-        let map = app.maps.firstMatch
-        XCTAssertTrue(map.waitForExistence(timeout: 5), "map not shown")
-        map.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        pinMapCenter(named: "Work")
 
         let save = app.buttons["Save"]
         XCTAssertTrue(save.waitForExistence(timeout: 2))
@@ -311,6 +304,26 @@ final class WaqtUITests: XCTestCase {
         sleep(3)
     }
 
+    /// Taps the middle of the place map, then names the pin in the card that appears.
+    private func pinMapCenter(named name: String) {
+        let map = app.maps.firstMatch
+        XCTAssertTrue(map.waitForExistence(timeout: 5), "map not shown")
+        let nameField = app.textFields["Home, Work, Gym…"]
+        // A tap can land while the camera is still settling; retry until a pin is set.
+        for _ in 0..<4 where !nameField.exists {
+            sleep(2)
+            map.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            _ = nameField.waitForExistence(timeout: 2)
+        }
+        XCTAssertTrue(nameField.exists, "map tap never dropped a pin")
+        sleep(2) // the map may fill in the name of a shop at that spot
+        nameField.tap()
+        if let old = nameField.value as? String, old != nameField.placeholderValue {
+            nameField.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count))
+        }
+        nameField.typeText(name + "\n") // return closes the keyboard
+    }
+
     /// Saves a place at the device's current location: the place map opens
     /// centered on the user, so tapping its center drops the pin right there.
     /// Places persist between runs, so each gets a unique suffix ("Lab Kmvt")
@@ -321,18 +334,8 @@ final class WaqtUITests: XCTestCase {
         let name = unique ? "\(base) \(tag.capitalized)" : base
         goToTab("Places")
         app.buttons["addPlaceButton"].tap()
-        let nameField = app.textFields["Home, Work, Gym…"]
-        XCTAssertTrue(nameField.waitForExistence(timeout: 3))
-        nameField.tap()
-        nameField.typeText(name + "\n") // return closes the keyboard
-        let map = app.maps.firstMatch
-        XCTAssertTrue(map.waitForExistence(timeout: 5), "map not shown")
-        let save = app.navigationBars.buttons["Save"]
-        // A tap can land while the camera is still settling; retry until a pin is set.
-        for _ in 0..<4 where !save.isEnabled {
-            sleep(2)
-            map.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        }
+        pinMapCenter(named: name)
+        let save = app.buttons["Save"]
         XCTAssertTrue(save.isEnabled, "map tap never dropped a pin")
         save.tap()
         XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 3), "place not saved")

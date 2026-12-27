@@ -346,16 +346,10 @@ struct LocationConditionEditor: View {
 
     @State private var trigger: LocationTriggerType = .arrive
     @State private var useAdHoc = false
-    @State private var pin: CLLocationCoordinate2D?
-    @State private var pinName: String?
-    @State private var radius: Double = 150
+    @State private var spot: PickedSpot?
+    @State private var showMap = false
+    @State private var loaded = false
     @State private var selectedPlaceID: UUID?
-    @State private var cameraPosition: MapCameraPosition = .userLocation(
-        fallback: .region(MKCoordinateRegion(
-            center: CLLocationCoordinate2D(latitude: 30.0444, longitude: 31.2357),
-            span: MKCoordinateSpan(latitudeDelta: 0.05, longitudeDelta: 0.05)
-        ))
-    )
 
     var body: some View {
         NavigationStack {
@@ -374,16 +368,20 @@ struct LocationConditionEditor: View {
                 .pickerStyle(.segmented)
 
                 if useAdHoc {
-                    Section("Search or tap the map") {
-                        PlaceMapPicker(
-                            pin: $pin,
-                            radius: $radius,
-                            cameraPosition: $cameraPosition,
-                            markerName: pinName ?? "Here"
-                        ) { pinName = $0 }
+                    Section("Spot") {
+                        if let spot {
+                            LabeledContent(
+                                spot.name.isEmpty ? "Pinned spot" : spot.name, value: "\(Int(spot.radius)) m"
+                            )
+                        }
+                        Button {
+                            showMap = true
+                        } label: {
+                            Label(spot == nil ? "Search or pick on the map" : "Change", systemImage: "map")
+                        }
                     }
                 } else {
-                    Section("Saved places") {
+                    Section(savedPlaces.isEmpty ? "Saved places" : "Tap a place to choose it") {
                         if savedPlaces.isEmpty {
                             Text("No saved places yet — add them in the Places tab, or choose New spot instead.")
                                 .foregroundStyle(.secondary)
@@ -392,12 +390,12 @@ struct LocationConditionEditor: View {
                             Button {
                                 selectedPlaceID = place.id
                             } label: {
-                                HStack {
-                                    Text(place.name).foregroundStyle(.primary)
-                                    Spacer()
-                                    if selectedPlaceID == place.id {
-                                        Image(systemName: "checkmark").foregroundStyle(.tint)
-                                    }
+                                HStack(spacing: 12) {
+                                    // An empty circle shows there is something to pick.
+                                    Image(systemName: selectedPlaceID == place.id ? "checkmark.circle.fill" : "circle")
+                                        .font(.title3)
+                                        .foregroundStyle(Color.tapBlue)
+                                    Text(place.name).foregroundStyle(Color.primary)
                                 }
                             }
                         }
@@ -409,42 +407,46 @@ struct LocationConditionEditor: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Set") { apply() }
-                        .disabled(useAdHoc ? pin == nil : selectedPlaceID == nil)
+                        .disabled(useAdHoc ? spot == nil : selectedPlaceID == nil)
                 }
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
             }
             .onAppear(perform: loadExisting)
+            .fullScreenCover(isPresented: $showMap) {
+                PlacePickerScreen(start: spot, nameRequired: false) { spot = $0 }
+            }
         }
     }
 
     private func loadExisting() {
+        // Closing the map can count as appearing again; keep the new choices.
+        guard !loaded else { return }
+        loaded = true
         trigger = reminder.triggerType ?? .arrive
         if let place = reminder.savedPlace {
             useAdHoc = false
             selectedPlaceID = place.id
         } else if let lat = reminder.adHocLatitude, let lon = reminder.adHocLongitude {
             useAdHoc = true
-            pin = CLLocationCoordinate2D(latitude: lat, longitude: lon)
-            pinName = reminder.adHocName
-            radius = reminder.adHocRadius ?? 150
-            cameraPosition = .region(MKCoordinateRegion(
-                center: pin!,
-                span: MKCoordinateSpan(latitudeDelta: 0.02, longitudeDelta: 0.02)
-            ))
+            spot = PickedSpot(
+                name: reminder.adHocName ?? "",
+                coordinate: CLLocationCoordinate2D(latitude: lat, longitude: lon),
+                radius: reminder.adHocRadius ?? 150
+            )
         }
     }
 
     private func apply() {
         reminder.triggerType = trigger
         reminder.resetLocationFired()
-        if useAdHoc, let pin {
+        if useAdHoc, let spot {
             reminder.savedPlace = nil
-            reminder.adHocLatitude = pin.latitude
-            reminder.adHocLongitude = pin.longitude
-            reminder.adHocRadius = radius
-            reminder.adHocName = pinName ?? "Pinned spot"
+            reminder.adHocLatitude = spot.coordinate.latitude
+            reminder.adHocLongitude = spot.coordinate.longitude
+            reminder.adHocRadius = spot.radius
+            reminder.adHocName = spot.name.isEmpty ? "Pinned spot" : spot.name
         } else if let id = selectedPlaceID, let place = savedPlaces.first(where: { $0.id == id }) {
             reminder.savedPlace = place
             reminder.adHocLatitude = nil

@@ -116,6 +116,33 @@ final class SchedulingTests: XCTestCase {
         XCTAssertFalse(reminder().canUseAlarm)
     }
 
+    // MARK: - Suggested places
+
+    func testLongStaysAreSuggestedOnce() {
+        var log = StayLog()
+        let noon = day(2027, 1, 4, hour: 12)
+        log.left(latitude: 21.5, longitude: 39.1, arrival: noon.addingTimeInterval(-3600), departure: noon)
+        XCTAssertTrue(log.suggestions(now: noon, saved: []).isEmpty, "one hour is too short")
+
+        log.left(latitude: 21.5, longitude: 39.1, arrival: noon.addingTimeInterval(-4 * 3600), departure: noon)
+        log.left(latitude: 21.5003, longitude: 39.1, arrival: noon.addingTimeInterval(-3 * 3600), departure: noon)
+        let found = log.suggestions(now: noon, saved: [])
+        XCTAssertEqual(found.count, 1, "33 m apart is the same place")
+        XCTAssertEqual(found.first?.stayText, "You stayed here for 4 hours")
+
+        XCTAssertTrue(log.suggestions(now: noon, saved: [(21.5, 39.1, 150)]).isEmpty, "already saved")
+        log.dismiss(found[0])
+        XCTAssertTrue(log.suggestions(now: noon, saved: []).isEmpty, "dismissed")
+    }
+
+    func testCurrentStayIsSuggestedAfterTwoHours() {
+        var log = StayLog()
+        let start = day(2027, 1, 4, hour: 9)
+        log.arrived(latitude: 21.5, longitude: 39.1, at: start)
+        XCTAssertTrue(log.suggestions(now: start.addingTimeInterval(3600), saved: []).isEmpty)
+        XCTAssertEqual(log.suggestions(now: start.addingTimeInterval(3 * 3600), saved: []).count, 1)
+    }
+
     // MARK: - Interval budget
 
     func testSlotShare() {

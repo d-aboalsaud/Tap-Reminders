@@ -45,7 +45,7 @@ struct PlacePickerScreen: View {
 
     @State private var camera: MapCameraPosition = .userLocation(
         fallback: .region(MKCoordinateRegion(
-            center: CLLocationCoordinate2D(latitude: 30.0444, longitude: 31.2357),
+            center: Self.fallbackCenter,
             span: MKCoordinateSpan(latitudeDelta: 0.05, longitudeDelta: 0.05)
         ))
     )
@@ -59,6 +59,8 @@ struct PlacePickerScreen: View {
     @FocusState private var focus: Field?
     private enum Field { case search, name }
 
+    /// Shown only while the position isn't known.
+    private static let fallbackCenter = CLLocationCoordinate2D(latitude: 30.0444, longitude: 31.2357)
     private static let barHeight: CGFloat = 52
     private static let buttonHeight: CGFloat = 44
 
@@ -469,10 +471,14 @@ struct PlacePickerScreen: View {
     private func showWhereIAm() async {
         guard start == nil, pin == nil else { return }
         guard let found = await PlaceSearch.currentLocation(), !Task.isCancelled else { return }
-        guard pin == nil, results.isEmpty, !isSearching, !camera.positionedByUser else { return }
+        guard pin == nil, results.isEmpty, !isSearching else { return }
+        // Only if the map still shows the fallback: anywhere else, it found the
+        // user by itself or they dragged it. (`positionedByUser` can't tell; it
+        // turns true without a touch.)
         if let center = visibleRegion?.center {
             let shown = CLLocation(latitude: center.latitude, longitude: center.longitude)
-            guard found.distance(from: shown) > 1_000 else { return }
+            let fallback = CLLocation(latitude: Self.fallbackCenter.latitude, longitude: Self.fallbackCenter.longitude)
+            guard shown.distance(from: fallback) < 300 else { return }
         }
         moveCamera(to: found.coordinate, animated: false)
     }

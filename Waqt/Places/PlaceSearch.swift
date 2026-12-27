@@ -65,6 +65,30 @@ final class PlaceSearch: NSObject, ObservableObject, MKLocalSearchCompleterDeleg
         return items.filter { distance($0) <= meters }.min { distance($0) < distance($1) }
     }
 
+    /// Where the phone is now, or nil when iOS can't say well enough within a
+    /// few seconds. A rough or old position would save the wrong spot.
+    static func currentLocation() async -> CLLocation? {
+        await withTaskGroup(of: CLLocation?.self) { group in
+            group.addTask {
+                do {
+                    for try await update in CLLocationUpdate.liveUpdates() {
+                        if let here = update.location,
+                           (0...100).contains(here.horizontalAccuracy),
+                           here.timestamp.timeIntervalSinceNow > -60 { return here }
+                    }
+                } catch {}
+                return nil
+            }
+            group.addTask {
+                try? await Task.sleep(for: .seconds(8))
+                return nil
+            }
+            let first = await group.next() ?? nil
+            group.cancelAll()
+            return first
+        }
+    }
+
     static func address(at coordinate: CLLocationCoordinate2D) async -> String? {
         let location = CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
         let placemark = (try? await CLGeocoder().reverseGeocodeLocation(location))?.first

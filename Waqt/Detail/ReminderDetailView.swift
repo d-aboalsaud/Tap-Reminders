@@ -2,6 +2,12 @@ import SwiftUI
 import SwiftData
 import MapKit
 
+/// A place named in a new reminder that isn't saved, with the words typed or said.
+struct UnsavedPlace {
+    let place: ParsedCapture.MissingPlace
+    let words: String
+}
+
 /// Detail/edit screen — the ONLY place a second condition can be added
 /// (capture handles one condition; time+location combos are edit-only).
 struct ReminderDetailView: View {
@@ -13,6 +19,12 @@ struct ReminderDetailView: View {
     @Bindable var reminder: Reminder
     /// Turn the alarm on when the page opens (asked for on the Capture screen).
     var startWithAlarm = false
+    /// "when I get home" was said, but Home isn't saved: offer to add it.
+    var unsavedPlace: UnsavedPlace? = nil
+
+    @State private var showAddPlace = false
+    @State private var noLocation = false
+    @State private var isLocating = false
 
     @State private var didStart = false
     @State private var showLocationEditor = false
@@ -30,6 +42,28 @@ struct ReminderDetailView: View {
                 }
             }
 
+            if let unsavedPlace, !reminder.hasLocationCondition {
+                Section {
+                    Button {
+                        addCurrentSpot()
+                    } label: {
+                        Label(isLocating ? "Finding you…" : "I'm there now", systemImage: "location.fill")
+                    }
+                    .disabled(isLocating)
+                    Button {
+                        showAddPlace = true
+                    } label: {
+                        Label("Find it on the map", systemImage: "map")
+                    }
+                } header: {
+                    Text("Where is \(unsavedPlace.place.name)?")
+                } footer: {
+                    Text(noLocation
+                        ? "Can't find where you are yet. Try again, or use the map."
+                        : "Add it once and Waqt will know it next time.")
+                }
+            }
+
             if reminder.isInterval {
                 intervalSection
             } else {
@@ -39,6 +73,7 @@ struct ReminderDetailView: View {
                 if !reminder.isRepeating {
                     locationSection
                 }
+                Section("Alarm") { alarmRow }
             }
 
             if reminder.isRace {
@@ -94,6 +129,11 @@ struct ReminderDetailView: View {
                 reminder.usesAlarm = true
                 persist()
             }
+        }
+        .fullScreenCover(isPresented: $showAddPlace) {
+            PlacePickerScreen(
+                nameRequired: true, suggestedName: unsavedPlace?.place.name ?? "", onSave: addUnsavedPlace
+            )
         }
         .sheet(isPresented: $showLocationEditor) {
             LocationConditionEditor(reminder: reminder) { persist() }
@@ -192,7 +232,6 @@ struct ReminderDetailView: View {
                         }
                     }
                 }
-                alarmRow
                 Button("Remove time", role: .destructive) {
                     reminder.fireDate = nil
                     reminder.timeFired = false
@@ -210,7 +249,6 @@ struct ReminderDetailView: View {
                 } label: {
                     Label("Pick date & time", systemImage: "calendar.badge.clock")
                 }
-                alarmRow
             }
         }
     }
@@ -235,8 +273,7 @@ struct ReminderDetailView: View {
             if #available(iOS 26.0, *) { return "Alarms aren't included in this build of Waqt." }
             return "Alarms need iOS 26 or later."
         }
-        if reminder.hasLocationCondition { return "Alarms only work with a time, not a place." }
-        if !reminder.hasTimeCondition { return "Pick a time first." }
+        if !reminder.hasTimeCondition && !reminder.hasLocationCondition { return "Pick a time or a place first." }
         if reminder.repeatRule == .monthly { return "Alarms can't repeat every month." }
         return nil
     }
@@ -368,6 +405,52 @@ struct ReminderDetailView: View {
                 persist()
             }
         )
+    }
+
+    /// One tap: the place is where the phone is.
+    private func addCurrentSpot() {
+        guard let unsavedPlace, !isLocating else { return }
+        geofence.requestPermissions()
+        isLocating = true
+        noLocation = false
+        Task { @MainActor in
+            let here = await PlaceSearch.currentLocation()
+            isLocating = false
+            // Cancel, or picking on the map, may have come first.
+            guard !reminder.isDeleted, reminder.modelContext != nil, !reminder.hasLocationCondition else { return }
+            guard let here else {
+                noLocation = true
+                return
+            }
+            addUnsavedPlace(PickedSpot(name: unsavedPlace.place.name, coordinate: here.coordinate, radius: 150))
+        }
+    }
+
+    /// Saves the new place and gives it to this reminder, as if it had been
+    /// saved before the reminder was typed.
+    private func addUnsavedPlace(_ spot: PickedSpot) {
+        guard let unsavedPlace else { return }
+        let place = SavedPlace(
+            name: spot.name,
+            latitude: spot.coordinate.latitude,
+            longitude: spot.coordinate.longitude,
+            radius: spot.radius
+        )
+        // Read before inserting: the new place then shows up in `savedPlaces`.
+        let known = savedPlaces
+        context.insert(place)
+        let before = CaptureParser.parse(unsavedPlace.words, savedPlaces: known)
+        let after = CaptureParser.parse(unsavedPlace.words, savedPlaces: known + [place])
+        reminder.savedPlace = place
+        reminder.triggerType = unsavedPlace.place.trigger
+        reminder.resetLocationFired()
+        if after.savedPlace?.id == place.id {
+            reminder.locationDelayMinutes = after.locationDelayMinutes
+            // Drop "when I get home" from the text, unless it was edited since.
+            if reminder.content == before.content { reminder.content = after.content }
+        }
+        geofence.requestPermissions()
+        persist()
     }
 
     private func clearLocation() {

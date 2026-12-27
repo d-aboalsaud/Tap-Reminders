@@ -21,6 +21,8 @@ struct CaptureView: View {
     @State private var lastTyped = ""
     /// The reminder just saved should ring; its page asks for permission.
     @State private var savedWithAlarm = false
+    /// The words of the reminder just saved, when they name an unsaved place.
+    @State private var missingPlace: UnsavedPlace?
     @State private var justSaved: Reminder?
     @State private var hintIndex = 0
     @State private var keyboardTop: CGFloat = .infinity
@@ -112,7 +114,7 @@ struct CaptureView: View {
             .sheet(isPresented: $showActionButtonGuide) { ActionButtonGuide() }
             .sheet(item: $justSaved) { reminder in
                 NavigationStack {
-                    ReminderDetailView(reminder: reminder, startWithAlarm: savedWithAlarm)
+                    ReminderDetailView(reminder: reminder, startWithAlarm: savedWithAlarm, unsavedPlace: missingPlace)
                         .toolbar {
                             ToolbarItem(placement: .cancellationAction) {
                                 Button("Cancel") { discard(reminder) }
@@ -204,7 +206,7 @@ struct CaptureView: View {
                 if preview.wantsAlarm && AlarmScheduler.isSupported {
                     ConditionChip(
                         icon: "alarm.fill",
-                        text: preview.fireDate == nil ? "Alarm needs a time" : "Alarm"
+                        text: preview.fireDate == nil && preview.savedPlace == nil ? "Alarm needs a time" : "Alarm"
                     )
                     .transition(.scale.combined(with: .opacity))
                 }
@@ -238,7 +240,10 @@ struct CaptureView: View {
                     )
                     .transition(.scale.combined(with: .opacity))
                 }
-                if !preview.hasCondition {
+                if let missing = preview.missingPlace {
+                    ConditionChip(icon: "mappin.slash", text: "\(missing.name) isn't saved yet", tint: .orange)
+                        .transition(.opacity)
+                } else if !preview.hasCondition {
                     ConditionChip(icon: "questionmark.circle", text: "No time or place yet", tint: .secondary)
                         .transition(.opacity)
                 }
@@ -427,6 +432,7 @@ struct CaptureView: View {
         text = ""
         isAlarm = false
         savedWithAlarm = parsed.wantsAlarm
+        missingPlace = parsed.missingPlace.map { UnsavedPlace(place: $0, words: trimmed) }
         // Land on the reminder's page so the parse can be checked and fixed.
         justSaved = reminder
     }

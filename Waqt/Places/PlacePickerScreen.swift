@@ -16,6 +16,8 @@ struct PlacePickerScreen: View {
     let start: PickedSpot?
     /// Saved places need a name; a one-off spot doesn't.
     let nameRequired: Bool
+    /// Name to begin with when there is no spot yet, like "Home".
+    let suggestedName: String
     let onSave: (PickedSpot) -> Void
 
     @StateObject private var search = PlaceSearch()
@@ -50,9 +52,13 @@ struct PlacePickerScreen: View {
 
     private static let barHeight: CGFloat = 52
 
-    init(start: PickedSpot? = nil, nameRequired: Bool, onSave: @escaping (PickedSpot) -> Void) {
+    init(
+        start: PickedSpot? = nil, nameRequired: Bool, suggestedName: String = "",
+        onSave: @escaping (PickedSpot) -> Void
+    ) {
         self.start = start
         self.nameRequired = nameRequired
+        self.suggestedName = suggestedName
         self.onSave = onSave
     }
 
@@ -454,7 +460,9 @@ struct PlacePickerScreen: View {
     }
 
     private func loadStart() {
-        guard let start, pin == nil else { return }
+        guard pin == nil else { return }
+        if name.isEmpty { name = suggestedName }
+        guard let start else { return }
         name = start.name
         pin = start.coordinate
         radius = start.radius

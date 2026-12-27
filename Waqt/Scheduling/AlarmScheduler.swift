@@ -40,6 +40,8 @@ enum AlarmScheduler {
     static func schedule(for reminder: Reminder) {
         guard isSupported, reminder.usesAlarm, reminder.canUseAlarm,
               let date = reminder.fireDate,
+              // With a place too, the time only rings once the place is done.
+              !reminder.isRace || reminder.locationFired,
               reminder.isRepeating || date > .now
         else { return }
         // Copied out now: the reminder may change or be deleted before this runs.
@@ -50,6 +52,34 @@ enum AlarmScheduler {
             guard await start(plan, id: id) else { return }
             NotificationScheduler.replaceWithAlarm(reminderID: id, notificationID: notificationID)
         }
+    }
+
+    /// The place was reached or left: ring at `date`. The caller has already
+    /// sent or scheduled the normal notification, so a refused alarm still
+    /// reminds. Waits for iOS to accept it, because the app may have been woken
+    /// in the background for only a few seconds.
+    @MainActor
+    static func schedulePlace(for reminder: Reminder, at date: Date) async {
+        guard isSupported, reminder.usesAlarm, reminder.canUseAlarm, reminder.hasLocationCondition else { return }
+        let plan = Plan(title: reminder.content, date: date, rule: .none)
+        let id = reminder.id
+        await ring(plan, id: id, replacing: reminder.locationNotificationID)
+    }
+
+    /// The place came first: ring when the time comes too.
+    @MainActor
+    static func scheduleSecond(for reminder: Reminder, at date: Date) async {
+        guard isSupported, reminder.usesAlarm, reminder.canUseAlarm, date > .now else { return }
+        let plan = Plan(title: reminder.content, date: date, rule: .none)
+        await ring(plan, id: reminder.id, replacing: reminder.timeNotificationID)
+    }
+
+    private static func ring(_ plan: Plan, id: UUID, replacing notificationID: String) async {
+        await enqueue(id) {
+            guard await start(plan, id: id) else { return }
+            // Only a notification still waiting is removed; one already shown stays.
+            NotificationScheduler.replaceWithAlarm(reminderID: id, notificationID: notificationID)
+        }.value
     }
 
     static func cancel(reminderID: UUID) {
@@ -70,14 +100,17 @@ enum AlarmScheduler {
 
     /// Editing cancels and re-schedules in quick succession; running the changes
     /// in order means the last one wins.
-    private static func enqueue(_ id: UUID, _ work: @escaping () async -> Void) {
+    @discardableResult
+    private static func enqueue(_ id: UUID, _ work: @escaping () async -> Void) -> Task<Void, Never> {
         lock.lock()
         defer { lock.unlock() }
         let previous = lastTask[id]
-        lastTask[id] = Task {
+        let task = Task {
             await previous?.value
             await work()
         }
+        lastTask[id] = task
+        return task
     }
 
     // MARK: - AlarmKit

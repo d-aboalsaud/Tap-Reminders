@@ -79,16 +79,18 @@ enum NotificationScheduler {
             return
         }
         guard let fireDate = reminder.fireDate, fireDate > .now else { return }
-        let content = reminder.isRace
+        // Once the place is done, the time is the second one and carries the reminder.
+        let isFirst = reminder.isRace && !reminder.locationFired
+        let content = isFirst
             ? softContent(for: reminder, leg: .time)
             : fullContent(for: reminder)
         // Badge estimate at schedule time; corrected on next app open.
-        if !reminder.isRace, let context = reminder.modelContext {
+        if !isFirst, let context = reminder.modelContext {
             content.badge = NSNumber(value: unhandledCount(in: context) + 1)
         }
         schedule(id: reminder.timeNotificationID, content: content, fireDate: fireDate)
         // Race time-leg starts as a soft ping — no nagging until full content fires.
-        if !reminder.isRace {
+        if !isFirst {
             scheduleNags(for: reminder, startingAt: fireDate)
         }
     }

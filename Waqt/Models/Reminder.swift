@@ -196,10 +196,11 @@ final class Reminder {
         locationDueAt = nil
     }
 
-    /// Alarms need a clock time. AlarmKit can't repeat monthly, and a reminder
-    /// that also has a place uses the quiet-ping-then-reminder flow.
+    /// Alarms need a clock time or a place; with both, the second one rings.
+    /// AlarmKit can't repeat monthly.
     var canUseAlarm: Bool {
-        fireDate != nil && !isInterval && !hasLocationCondition && repeatRule != .monthly
+        guard !isInterval else { return false }
+        return hasLocationCondition || (fireDate != nil && repeatRule != .monthly)
     }
 
     /// Stable identifier for the time-leg notification.

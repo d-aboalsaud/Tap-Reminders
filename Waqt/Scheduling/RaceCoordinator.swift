@@ -32,6 +32,7 @@ enum RaceCoordinator {
         if reminder.hasLocationCondition, reminder.locationFired,
            let due = reminder.locationDueAt, due > .now {
             NotificationScheduler.scheduleDelayedLocation(for: reminder, at: due)
+            Task { await AlarmScheduler.schedulePlace(for: reminder, at: due) }
         }
     }
 
@@ -64,6 +65,7 @@ enum RaceCoordinator {
             let due = Date.now.addingTimeInterval(Double(delay) * 60)
             reminder.locationDueAt = due
             NotificationScheduler.scheduleDelayedLocation(for: reminder, at: due)
+            await AlarmScheduler.schedulePlace(for: reminder, at: due)
         } else {
             await deliverLocationOnly(fired: reminder, allReminders: all, geofence: geofence, context: context)
         }
@@ -84,6 +86,7 @@ enum RaceCoordinator {
             await attachMapIfPossible(to: content, reminder: reminder)
             NotificationScheduler.deliverNow(id: reminder.locationNotificationID, content: content)
             NotificationScheduler.rewriteTimeLegAsFull(for: reminder)
+            if let date = reminder.fireDate { await AlarmScheduler.scheduleSecond(for: reminder, at: date) }
         } else {
             // Time already fired (as the soft ping) → location is second → full content.
             let content = NotificationScheduler.fullContent(for: reminder)
@@ -91,6 +94,7 @@ enum RaceCoordinator {
             content.badge = NSNumber(value: NotificationScheduler.unhandledCount(in: context) + 1)
             NotificationScheduler.deliverNow(id: reminder.locationNotificationID, content: content)
             NotificationScheduler.scheduleNags(for: reminder, startingAt: .now)
+            await ringNow(reminder)
         }
     }
 
@@ -127,6 +131,7 @@ enum RaceCoordinator {
             content.badge = NSNumber(value: NotificationScheduler.unhandledCount(in: context) + 1)
             NotificationScheduler.deliverNow(id: fired.locationNotificationID, content: content)
             NotificationScheduler.scheduleNags(for: fired, startingAt: .now)
+            await ringNow(fired)
         } else {
             let group = [fired] + siblings
             NotificationScheduler.deliverStacked(
@@ -142,7 +147,13 @@ enum RaceCoordinator {
             for member in group where member.isUrgent {
                 NotificationScheduler.scheduleNags(for: member, startingAt: .now)
             }
+            for member in group { await ringNow(member) }
         }
+    }
+
+    /// AlarmKit takes a time, not "now", so the alarm is set a few seconds ahead.
+    private static func ringNow(_ reminder: Reminder) async {
+        await AlarmScheduler.schedulePlace(for: reminder, at: .now.addingTimeInterval(5))
     }
 
     private static func sameLocation(_ a: Reminder, _ b: Reminder) -> Bool {

@@ -227,6 +227,25 @@ final class CaptureParserTests: XCTestCase {
         XCTAssertFalse(parsed.hasCondition)
     }
 
+    func testHourWithoutAmOrPmIsTheNextOne() {
+        // "now" is 10:00.
+        let gym = parse("stretch at 7")
+        assertTime(gym.fireDate, daysFromToday: 0, hour: 19)
+        XCTAssertEqual(gym.content, "stretch")
+        assertTime(parse("stretch at 11").fireDate, daysFromToday: 0, hour: 11)
+        assertTime(parse("stretch tomorrow at 7").fireDate, daysFromToday: 1, hour: 7)
+        assertTime(parse("stretch tomorrow at 3").fireDate, daysFromToday: 1, hour: 15)
+        XCTAssertNil(parse("look at 3 houses").fireDate)
+    }
+
+    func testUnsavedPlaceIsNoticed() {
+        let parsed = CaptureParser.parse("call dad when I get home", savedPlaces: [], now: now)
+        XCTAssertEqual(parsed.missingPlace?.name, "Home")
+        XCTAssertEqual(parsed.missingPlace?.trigger, .arrive)
+        XCTAssertNil(parse("call dad when I get home").missingPlace, "Home is saved")
+        XCTAssertNil(CaptureParser.parse("buy milk", savedPlaces: [], now: now).missingPlace)
+    }
+
     func testAlarmWords() {
         let gym = parse("set an alarm at 7am for gym")
         XCTAssertTrue(gym.wantsAlarm)

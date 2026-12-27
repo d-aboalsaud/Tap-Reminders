@@ -13,6 +13,13 @@ struct ParsedCapture {
     var locationDelayMinutes: Int? = nil
     /// "set an alarm for 7am", "wake me up at 6"
     var wantsAlarm = false
+    /// "when I get home", but no place called Home is saved on this iPhone.
+    var missingPlace: MissingPlace? = nil
+
+    struct MissingPlace {
+        let name: String
+        let trigger: LocationTriggerType
+    }
 
     var hasCondition: Bool { fireDate != nil || savedPlace != nil || intervalMinutes != nil }
 
@@ -45,6 +52,7 @@ struct ParsedCapture {
         case let (nil, place?):
             return "I'll remind you \(place)."
         default:
+            if let missingPlace { return "Saved, but \(missingPlace.name) isn't in your places yet." }
             return "Saved, but no time or place was set."
         }
     }
@@ -128,13 +136,15 @@ enum CaptureParser {
             timeText.replaceSubrange(mapRange(range, from: text, to: timeText), with: blank)
         }
         let excluded = locationMatch.map { mapRange($0.2, from: text, to: timeText) }
-        let timeMatch = matchRelativeDuration(in: timeText, now: now, excluding: excluded)
-            ?? matchDate(in: timeText, now: now, excluding: excluded)
-        let dateMatch = timeMatch.map { ($0.0, mapRange($0.1, from: timeText, to: text)) }
+        let dayComesFromRepeat = repeatMatch?.rule == .weekly || repeatMatch?.rule == .monthly
+        let timeMatch = matchRelativeDuration(in: timeText, now: now, excluding: excluded).map { ($0.0, [$0.1]) }
+            ?? matchBareHour(in: timeText, now: now, excluding: excluded, hasDay: dayComesFromRepeat)
+            ?? matchDate(in: timeText, now: now, excluding: excluded).map { ($0.0, [$0.1]) }
+        let timeRanges = (timeMatch?.1 ?? []).map { mapRange($0, from: timeText, to: text) }
 
         // Anchor the fire date: explicit time wins; a weekly rule shifts it to
         // its weekday; a rule with no time at all defaults to 9 AM.
-        var fireDate = dateMatch?.0
+        var fireDate = timeMatch?.0
         var repeatRule = RepeatRule.none
         if let repeatMatch {
             repeatRule = repeatMatch.rule
@@ -151,8 +161,7 @@ enum CaptureParser {
         // date detector may swallow part of the repeat phrase), so merge them
         // as offsets first, then remove back-to-front.
         var content = text
-        let offsets = [locationMatch?.2, dateMatch?.1, repeatMatch?.range, monthDay?.range, delay?.range]
-            .compactMap { $0 }
+        let offsets = ([locationMatch?.2, repeatMatch?.range, monthDay?.range, delay?.range].compactMap { $0 } + timeRanges)
             .map { (text.distance(from: text.startIndex, to: $0.lowerBound),
                     text.distance(from: text.startIndex, to: $0.upperBound)) }
             .sorted { $0.0 < $1.0 }
@@ -185,7 +194,8 @@ enum CaptureParser {
             triggerType: repeatRule == .none ? locationMatch?.1 : nil,
             repeatRule: repeatRule,
             locationDelayMinutes: repeatRule == .none && fireDate == nil ? delay?.minutes : nil,
-            wantsAlarm: wantsAlarm
+            wantsAlarm: wantsAlarm,
+            missingPlace: repeatRule == .none && locationMatch == nil ? matchMissingPlace(in: text) : nil
         )
     }
 
@@ -322,14 +332,34 @@ enum CaptureParser {
         in text: String,
         savedPlaces: [SavedPlace]
     ) -> (SavedPlace, LocationTriggerType, Range<String.Index>)? {
+        matchPlaceName(in: text, names: savedPlaces.map(\.name)).map { (savedPlaces[$0.0], $0.1, $0.2) }
+    }
+
+    /// Everyday places people name without having saved them.
+    private static let commonPlaces = [
+        "Home", "House", "Work", "Office", "School", "University", "Gym", "Mosque",
+    ]
+
+    private static func matchMissingPlace(in text: String) -> ParsedCapture.MissingPlace? {
+        matchPlaceName(in: text, names: commonPlaces).map {
+            ParsedCapture.MissingPlace(name: commonPlaces[$0.0], trigger: $0.1)
+        }
+    }
+
+    /// The place name with "when I get to", "when I leave"… before it. The first
+    /// value is its position in `names`.
+    private static func matchPlaceName(
+        in text: String,
+        names: [String]
+    ) -> (Int, LocationTriggerType, Range<String.Index>)? {
         let lowered = text.lowercased()
 
         // If several saved-place names appear ("…my work at balsam"), take the one
         // mentioned last — the destination sits at the end of the condition clause.
         // Names only count as whole words ("gym" must not match "gymnastics").
-        var bestMatch: (SavedPlace, Range<String.Index>)?
-        for place in savedPlaces {
-            let name = place.name.lowercased()
+        var bestMatch: (Int, Range<String.Index>)?
+        for (place, rawName) in names.enumerated() {
+            let name = rawName.lowercased()
             var searchEnd = lowered.endIndex
             while let r = lowered.range(of: name, options: .backwards, range: lowered.startIndex..<searchEnd) {
                 if isWordBounded(r, in: lowered) {
@@ -494,6 +524,82 @@ enum CaptureParser {
 
         let seconds = amount * (isHours ? 3600 : 60)
         return (now.addingTimeInterval(seconds), range)
+    }
+
+    /// "at 7", "at 7:30 tomorrow", "by 5 on Friday": an hour without am or pm.
+    /// With no day it means the next 7 on the clock (12 is always noon). On another day it means a
+    /// waking hour: 7 to 11 in the morning, 12 to 6 in the afternoon.
+    private static func matchBareHour(
+        in text: String,
+        now: Date,
+        excluding excludedRange: Range<String.Index>?,
+        hasDay: Bool
+    ) -> (Date, [Range<String.Index>])? {
+        // What may follow, so "look at 3 houses" isn't read as a time.
+        let next = "on|today|tonight|tomorrow|every|everyday|daily|weekly|monthly|this|next|when|and|for|to|with"
+            + "|monday|tuesday|wednesday|thursday|friday|saturday|sunday"
+        let pattern = #"\b(?:at|by|around)\s+(\d{1,2})(?::([0-5]\d))?(?:\s*o['’]?clock)?"#
+            + #"(\s+in\s+the\s+(?:morning|afternoon|evening)|\s+at\s+night)?"#
+            + #"(?=\s*$|\s*[,;.!?](?:\s|$)|\s+(?:"# + next + #")\b)"#
+        guard let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive),
+              let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+              let range = Range(match.range, in: text),
+              let hourRange = Range(match.range(at: 1), in: text),
+              let spoken = Int(text[hourRange]), (1...23).contains(spoken)
+        else { return nil }
+        if let excludedRange, range.overlaps(excludedRange) { return nil }
+        let minute = Range(match.range(at: 2), in: text).flatMap { Int(text[$0]) } ?? 0
+        let calendar = Calendar.current
+
+        // The day, looked for with the hour blanked out so ranges still line up.
+        var dayText = text
+        dayText.replaceSubrange(range, with: String(
+            repeating: " ", count: text.distance(from: range.lowerBound, to: range.upperBound)
+        ))
+        var ranges = [range]
+        var day: Date?
+        let today = #"\b(?:today|tonight|this\s+(?:morning|afternoon|evening))\b"#
+        if let found = dayText.range(of: today, options: [.regularExpression, .caseInsensitive]) {
+            ranges.append(mapRange(found, from: dayText, to: text))
+        } else {
+            let blankedExclusion = excludedRange.map { mapRange($0, from: text, to: dayText) }
+            if let found = matchDate(in: dayText, now: now, excluding: blankedExclusion) {
+                day = found.0
+                ranges.append(mapRange(found.1, from: dayText, to: text))
+            }
+        }
+
+        func says(_ words: String) -> Bool {
+            text.range(of: #"\b(?:"# + words + #")\b"#, options: [.regularExpression, .caseInsensitive]) != nil
+        }
+        var hours: [Int]
+        if spoken > 12 {
+            hours = [spoken]
+        } else if says("tonight|at night|tomorrow night") {
+            // "tonight at 12" is midnight, "tonight at 1" is after it.
+            hours = [spoken == 12 ? 0 : spoken <= 4 ? spoken : spoken + 12]
+        } else if says("(?:this|in the|tomorrow) (?:afternoon|evening)") {
+            hours = [spoken == 12 ? 12 : spoken + 12]
+        } else if says("(?:this|in the|tomorrow) morning") {
+            hours = [spoken == 12 ? 0 : spoken]
+        } else if spoken == 12 {
+            hours = [12] // noon, unless it says night
+        } else if day != nil || hasDay {
+            hours = [spoken < 7 ? spoken + 12 : spoken]
+        } else {
+            hours = [spoken % 12, spoken % 12 + 12]
+        }
+
+        if let day, let hour = hours.first,
+           let date = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day), date > now {
+            return (date, ranges)
+        }
+        let soonest = hours.compactMap {
+            calendar.nextDate(
+                after: now, matching: DateComponents(hour: $0, minute: minute), matchingPolicy: .nextTime
+            )
+        }.min()
+        return soonest.map { ($0, ranges) }
     }
 
     private static func matchDate(

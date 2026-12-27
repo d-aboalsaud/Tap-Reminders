@@ -59,7 +59,7 @@ struct ReminderDetailView: View {
                     Text("Where is \(unsavedPlace.place.name)?")
                 } footer: {
                     Text(noLocation
-                        ? "Can't find where you are yet. Use the map instead."
+                        ? "Can't find where you are yet. Try again, or use the map."
                         : "Add it once and Waqt will know it next time.")
                 }
             }
@@ -436,9 +436,11 @@ struct ReminderDetailView: View {
             longitude: spot.coordinate.longitude,
             radius: spot.radius
         )
+        // Read before inserting: the new place then shows up in `savedPlaces`.
+        let known = savedPlaces
         context.insert(place)
-        let before = CaptureParser.parse(unsavedPlace.words, savedPlaces: savedPlaces)
-        let after = CaptureParser.parse(unsavedPlace.words, savedPlaces: savedPlaces + [place])
+        let before = CaptureParser.parse(unsavedPlace.words, savedPlaces: known)
+        let after = CaptureParser.parse(unsavedPlace.words, savedPlaces: known + [place])
         reminder.savedPlace = place
         reminder.triggerType = unsavedPlace.place.trigger
         reminder.resetLocationFired()

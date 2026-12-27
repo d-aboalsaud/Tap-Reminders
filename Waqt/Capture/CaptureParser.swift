@@ -526,9 +526,13 @@ enum CaptureParser {
         return (now.addingTimeInterval(seconds), range)
     }
 
+    private static func namesWeekday(_ text: Substring) -> Bool {
+        text.range(of: #"\b(sun|mon|tue|wed|thu|fri|sat)"#, options: [.regularExpression, .caseInsensitive]) != nil
+    }
+
     /// "at 7", "at 7:30 tomorrow", "by 5 on Friday": an hour without am or pm.
-    /// With no day it means the next 7 on the clock (12 is always noon). On another day it means a
-    /// waking hour: 7 to 11 in the morning, 12 to 6 in the afternoon.
+    /// With no day it means the next 7 on the clock; 12 is noon unless it says
+    /// night. On another day it means a waking hour: 7 to 11 in the morning, 12 to 6 in the afternoon.
     private static func matchBareHour(
         in text: String,
         now: Date,
@@ -558,13 +562,17 @@ enum CaptureParser {
         ))
         var ranges = [range]
         var day: Date?
+        var dayIsWeekday = false
         let today = #"\b(?:today|tonight|this\s+(?:morning|afternoon|evening))\b"#
         if let found = dayText.range(of: today, options: [.regularExpression, .caseInsensitive]) {
             ranges.append(mapRange(found, from: dayText, to: text))
         } else {
             let blankedExclusion = excludedRange.map { mapRange($0, from: text, to: dayText) }
-            if let found = matchDate(in: dayText, now: now, excluding: blankedExclusion) {
+            // From the start of today, so "Friday" said on a Friday can be today.
+            let midnight = calendar.startOfDay(for: now)
+            if let found = matchDate(in: dayText, now: midnight, excluding: blankedExclusion) {
                 day = found.0
+                dayIsWeekday = namesWeekday(dayText[found.1])
                 ranges.append(mapRange(found.1, from: dayText, to: text))
             }
         }
@@ -591,8 +599,11 @@ enum CaptureParser {
         }
 
         if let day, let hour = hours.first,
-           let date = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day), date > now {
-            return (date, ranges)
+           let date = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day) {
+            if date > now { return (date, ranges) }
+            if dayIsWeekday, let nextWeek = calendar.date(byAdding: .day, value: 7, to: date) {
+                return (nextWeek, ranges)
+            }
         }
         let soonest = hours.compactMap {
             calendar.nextDate(
@@ -619,7 +630,8 @@ enum CaptureParser {
             if let excluded = excludedRange, range.overlaps(excluded) { continue }
             // NSDataDetector can resolve bare times to earlier today; push to the next occurrence.
             if date <= now {
-                if let bumped = Calendar.current.date(byAdding: .day, value: 1, to: date), bumped > now {
+                let days = namesWeekday(text[range]) ? 7 : 1
+                if let bumped = Calendar.current.date(byAdding: .day, value: days, to: date), bumped > now {
                     date = bumped
                 } else {
                     continue

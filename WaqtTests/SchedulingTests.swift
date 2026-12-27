@@ -114,6 +114,10 @@ final class SchedulingTests: XCTestCase {
         XCTAssertFalse(reminder(fireDate: .now, repeatRule: .monthly).canUseAlarm)
         XCTAssertFalse(reminder(interval: 60).canUseAlarm)
         XCTAssertFalse(reminder().canUseAlarm)
+        let place = SavedPlace(name: "Work", latitude: 0, longitude: 0)
+        context.insert(place)
+        XCTAssertTrue(reminder(place: place).canUseAlarm)
+        XCTAssertTrue(reminder(fireDate: .now, place: place).canUseAlarm, "the second one rings")
     }
 
     // MARK: - Suggested places

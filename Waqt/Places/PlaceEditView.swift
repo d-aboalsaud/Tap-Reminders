@@ -1,79 +1,36 @@
 import SwiftUI
 import SwiftData
-import MapKit
 
+/// Adds a saved place, or edits an existing one, on the full-screen map.
 struct PlaceEditView: View {
     @Environment(\.modelContext) private var context
-    @Environment(\.dismiss) private var dismiss
 
     let place: SavedPlace?
-
-    @State private var name = ""
-    @State private var pin: CLLocationCoordinate2D?
-    @State private var radius: Double = 150
-    @State private var cameraPosition: MapCameraPosition = .userLocation(
-        fallback: .region(MKCoordinateRegion(
-            center: CLLocationCoordinate2D(latitude: 30.0444, longitude: 31.2357),
-            span: MKCoordinateSpan(latitudeDelta: 0.05, longitudeDelta: 0.05)
-        ))
-    )
+    /// Starting point for a new place, from a "you stayed here" suggestion.
+    var suggestion: PickedSpot? = nil
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section("Name") {
-                    TextField("Home, Work, Gym…", text: $name)
-                }
-                Section("Search or tap the map") {
-                    PlaceMapPicker(
-                        pin: $pin,
-                        radius: $radius,
-                        cameraPosition: $cameraPosition,
-                        markerName: name.isEmpty ? "Place" : name
-                    ) { found in
-                        // Keep a name the user already typed.
-                        if let found, name.trimmingCharacters(in: .whitespaces).isEmpty { name = found }
-                    }
-                }
-            }
-            .navigationTitle(place == nil ? "New place" : "Edit place")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { save() }
-                        .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || pin == nil)
-                }
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-            }
-            .onAppear(perform: loadExisting)
-        }
+        PlacePickerScreen(
+            start: place.map { PickedSpot(name: $0.name, coordinate: $0.coordinate, radius: $0.radius) } ?? suggestion,
+            nameRequired: true,
+            onSave: save
+        )
     }
 
-    private func loadExisting() {
-        guard let place else { return }
-        name = place.name
-        pin = place.coordinate
-        radius = place.radius
-        cameraPosition = .region(MKCoordinateRegion(
-            center: place.coordinate,
-            span: MKCoordinateSpan(latitudeDelta: 0.02, longitudeDelta: 0.02)
-        ))
-    }
-
-    private func save() {
-        guard let pin else { return }
-        let trimmed = name.trimmingCharacters(in: .whitespaces)
+    private func save(_ spot: PickedSpot) {
         if let place {
-            place.name = trimmed
-            place.latitude = pin.latitude
-            place.longitude = pin.longitude
-            place.radius = radius
+            place.name = spot.name
+            place.latitude = spot.coordinate.latitude
+            place.longitude = spot.coordinate.longitude
+            place.radius = spot.radius
         } else {
-            context.insert(SavedPlace(name: trimmed, latitude: pin.latitude, longitude: pin.longitude, radius: radius))
+            context.insert(SavedPlace(
+                name: spot.name,
+                latitude: spot.coordinate.latitude,
+                longitude: spot.coordinate.longitude,
+                radius: spot.radius
+            ))
         }
         try? context.save()
-        dismiss()
     }
 }

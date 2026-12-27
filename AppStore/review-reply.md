@@ -15,7 +15,7 @@ Waqt is a personal reminder app for anyone who forgets things at the wrong momen
 3. HOW TO USE THE MAIN FEATURES
 No login, setup or sample files are needed.
 - Time reminder: on the Capture tab, type "stretch in 1 minute" and tap Save. A notification arrives one minute later.
-- Place reminder: on the Places tab, tap +, name the place "Test", tap the map at your current position, and tap Save. On the Capture tab, type "check this when I leave Test" and tap Save. When you leave the place, the reminder arrives. Location reminders need "Always" location access so they work when the app is closed.
+- Place reminder: on the Places tab, tap +, tap the map at your current position, name the place "Test", and tap Save. On the Capture tab, type "check this when I leave Test" and tap Save. When you leave the place, the reminder arrives. Location reminders need "Always" location access so they work when the app is closed.
 - Time or place: "check this in 1 minute when I leave Test". After a minute you get a quiet notification, and when you leave the place you get the full reminder.
 - Urgent: start a reminder with "!!" (for example "!! stretch in 1 minute"). It uses the Time Sensitive notification level so it can break through Focus.
 - Voice: on the Capture tab, choose Voice and speak the reminder.

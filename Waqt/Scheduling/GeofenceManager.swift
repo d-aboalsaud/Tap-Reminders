@@ -20,6 +20,20 @@ final class GeofenceManager: NSObject, CLLocationManagerDelegate, ObservableObje
         manager.delegate = self
         manager.allowsBackgroundLocationUpdates = false
         authorizationStatus = manager.authorizationStatus
+        updateVisitMonitoring()
+    }
+
+    /// Visits also relaunch the app in the background, so this runs at every launch.
+    func updateVisitMonitoring(enabled: Bool = UserDefaults.standard.bool(forKey: VisitStore.enabledKey)) {
+        if enabled {
+            manager.startMonitoringVisits()
+        } else {
+            manager.stopMonitoringVisits()
+        }
+    }
+
+    func locationManager(_ manager: CLLocationManager, didVisit visit: CLVisit) {
+        VisitStore.shared.record(visit)
     }
 
     func requestPermissions() {

@@ -48,7 +48,7 @@ No account or sign-in is needed.
 Location reminders use region monitoring, which needs "Always" location access so a reminder can fire when the app is closed. Location never leaves the device.
 
 To try it quickly:
-1. Places tab → + → name it "Test" → tap the map at your current position → Save.
+1. Places tab → + → tap the map at your current position → name it "Test" → Save.
 2. Capture tab → type "check this in 1 minute when I leave Test" → Save.
 3. After a minute you get a quiet "The time came" notification; when you leave the place, you get the full reminder.
 

@@ -202,6 +202,8 @@ final class SchedulingTests: XCTestCase {
         XCTAssertEqual(place.icon, SavedPlace.dumbbell)
         place.name = "Carla"
         XCTAssertEqual(place.icon, "📍", "whole words only")
+        XCTAssertEqual(SavedPlace.suggestedEmoji(for: "Digital Coffee Shop"), "☕")
+        XCTAssertEqual(SavedPlace.suggestedEmoji(for: "المسجد"), "🕌")
         place.emoji = "🐴"
         XCTAssertEqual(place.icon, "🐴")
         XCTAssertEqual(Set(SavedPlace.emojiChoices).count, SavedPlace.emojiChoices.count)

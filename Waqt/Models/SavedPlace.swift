@@ -37,17 +37,18 @@ final class SavedPlace {
         "🦁", "🐦", "⭐", "❤️", "🎁", "🔑", "📦", "📍",
     ]
 
+    /// First match wins, so general words like "shop" come last.
     private static let emojiWords: [(emoji: String, words: Set<String>)] = [
-        ("🏠", ["home", "house", "apartment", "flat", "villa"]),
-        ("🏢", ["work", "office", "job", "company"]),
-        ("🕌", ["mosque", "masjid"]),
-        ("🏫", ["school", "university", "college", "campus", "class"]),
-        ("🏥", ["hospital", "clinic", "doctor", "dentist"]),
-        ("💊", ["pharmacy"]),
-        ("🛒", ["supermarket", "market", "grocery", "groceries", "store", "shop"]),
+        ("🏠", ["home", "house", "apartment", "flat", "villa", "بيت", "منزل"]),
+        ("🏢", ["work", "office", "job", "company", "عمل", "مكتب"]),
+        ("🕌", ["mosque", "masjid", "masjed", "مسجد", "جامع"]),
+        ("🏫", ["school", "university", "college", "campus", "class", "مدرسة", "جامعة"]),
+        ("🏥", ["hospital", "clinic", "doctor", "dentist", "مستشفى"]),
+        ("💊", ["pharmacy", "صيدلية"]),
+        ("🛒", ["supermarket", "grocery", "groceries"]),
         ("🛍️", ["mall"]),
-        ("☕", ["cafe", "café", "coffee", "starbucks"]),
-        ("🍔", ["restaurant", "burger"]),
+        ("☕", ["cafe", "café", "coffee", "starbucks", "مقهى"]),
+        ("🍔", ["restaurant", "burger", "مطعم"]),
         ("🍕", ["pizza"]),
         ("🥖", ["bakery"]),
         ("⛽", ["gas", "petrol", "fuel"]),
@@ -63,10 +64,14 @@ final class SavedPlace {
         ("📚", ["library", "bookstore"]),
         ("🎬", ["cinema"]),
         ("✂️", ["barber", "salon"]),
+        ("🛒", ["market", "store", "shop"]),
     ]
 
     static func suggestedEmoji(for name: String) -> String {
-        let words = Set(name.lowercased().split { !$0.isLetter }.map(String.init))
+        let words = Set(name.lowercased().split { !$0.isLetter }.map { word in
+            // Arabic "the" is part of the word: المسجد is مسجد.
+            word.hasPrefix("ال") ? String(word.dropFirst(2)) : String(word)
+        })
         return emojiWords.first { !$0.words.isDisjoint(with: words) }?.emoji ?? "📍"
     }
 

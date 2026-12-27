@@ -84,6 +84,7 @@ struct PlacePickerScreen: View {
             .padding(.top, 8)
         }
         .onAppear(perform: loadStart)
+        .task { await showWhereIAm() }
         .sheet(isPresented: $showEmojis) { emojiGrid }
         .onChange(of: query) { _, text in
             // Focus can still look active just after a pick; without this check
@@ -461,6 +462,19 @@ struct PlacePickerScreen: View {
         }
         moveCamera(to: location.coordinate)
         drop(at: location.coordinate, reach: 40)
+    }
+
+    /// The map opens on its fallback city if iOS doesn't know the position yet,
+    /// and stays there. Move it once the position is known, unless it's in use.
+    private func showWhereIAm() async {
+        guard start == nil, pin == nil else { return }
+        guard let found = await PlaceSearch.currentLocation(), !Task.isCancelled else { return }
+        guard pin == nil, results.isEmpty, !isSearching, !camera.positionedByUser else { return }
+        if let center = visibleRegion?.center {
+            let shown = CLLocation(latitude: center.latitude, longitude: center.longitude)
+            guard found.distance(from: shown) > 1_000 else { return }
+        }
+        moveCamera(to: found.coordinate, animated: false)
     }
 
     private func place(at coordinate: CLLocationCoordinate2D, name found: String?, address: String?) {

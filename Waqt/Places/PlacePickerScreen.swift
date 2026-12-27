@@ -72,6 +72,11 @@ struct PlacePickerScreen: View {
         self.nameRequired = nameRequired
         self.suggestedName = suggestedName
         self.onSave = onSave
+        // Set here, not when the screen appears: by then the map is already
+        // following the user, and it would ignore the move to a saved place.
+        if let start {
+            _camera = State(initialValue: Self.position(around: start.coordinate, radius: start.radius))
+        }
     }
 
     var body: some View {
@@ -492,11 +497,15 @@ struct PlacePickerScreen: View {
         }
     }
 
-    private func moveCamera(to coordinate: CLLocationCoordinate2D, animated: Bool = true) {
+    private static func position(around coordinate: CLLocationCoordinate2D, radius: Double) -> MapCameraPosition {
         let size = max(radius * 6, 800)
-        let position = MapCameraPosition.region(MKCoordinateRegion(
+        return .region(MKCoordinateRegion(
             center: coordinate, latitudinalMeters: size, longitudinalMeters: size
         ))
+    }
+
+    private func moveCamera(to coordinate: CLLocationCoordinate2D, animated: Bool = true) {
+        let position = Self.position(around: coordinate, radius: radius)
         if animated {
             withAnimation { camera = position }
         } else {
@@ -672,6 +681,5 @@ struct PlacePickerScreen: View {
         pin = start.coordinate
         radius = start.radius
         emoji = start.emoji
-        moveCamera(to: start.coordinate, animated: false)
     }
 }

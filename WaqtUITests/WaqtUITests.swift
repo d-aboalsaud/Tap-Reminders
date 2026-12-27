@@ -320,7 +320,8 @@ final class WaqtUITests: XCTestCase {
         }
         XCTAssertTrue(nameField.exists, "map tap never dropped a pin")
         sleep(2) // the map may fill in the name of a shop at that spot
-        nameField.tap()
+        // The right end, so the cursor lands after the whole name.
+        nameField.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
         if let old = nameField.value as? String, old != nameField.placeholderValue {
             nameField.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count))
         }

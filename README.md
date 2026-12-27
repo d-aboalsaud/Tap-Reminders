@@ -21,7 +21,7 @@
 - **Natural language parsing** (rule-based, on-device):
   - times: "6pm", "tomorrow at 9:30", "next monday", "tonight", "in 20 minutes", "after 2 hours"
   - places: saved places (Home, Work…) with arrive/leave triggers — "when I get to", "when I go out from", "before I leave"
-  - urgency: `!!`, the word "urgent", or the flame toggle
+  - urgency: `!!` or the word "urgent"
 - **Time + location race mode** — if a reminder has both conditions, whichever happens **first** sends a quiet ping; whichever happens **second** delivers the full reminder.
 - **Geofencing** — saved places or one-off dropped pins, arrive or leave, 150 m default radius, works in the background.
 - **Notification stacking** — several reminders at the same place fire as one combined notification.

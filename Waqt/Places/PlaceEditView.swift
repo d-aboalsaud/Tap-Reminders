@@ -11,7 +11,7 @@ struct PlaceEditView: View {
 
     var body: some View {
         PlacePickerScreen(
-            start: place.map { PickedSpot(name: $0.name, coordinate: $0.coordinate, radius: $0.radius) } ?? suggestion,
+            start: place.map { PickedSpot(name: $0.name, coordinate: $0.coordinate, radius: $0.radius, emoji: $0.emoji) } ?? suggestion,
             nameRequired: true,
             onSave: save
         )
@@ -23,12 +23,14 @@ struct PlaceEditView: View {
             place.latitude = spot.coordinate.latitude
             place.longitude = spot.coordinate.longitude
             place.radius = spot.radius
+            place.emoji = spot.emoji
         } else {
             context.insert(SavedPlace(
                 name: spot.name,
                 latitude: spot.coordinate.latitude,
                 longitude: spot.coordinate.longitude,
-                radius: spot.radius
+                radius: spot.radius,
+                emoji: spot.emoji
             ))
         }
         try? context.save()

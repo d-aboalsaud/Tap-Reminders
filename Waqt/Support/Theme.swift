@@ -78,13 +78,19 @@ enum Haptics {
 /// Small capsule showing one parsed/stored condition (time, place, urgency).
 struct ConditionChip: View {
     let icon: String
+    /// Shown in place of `icon`, for saved places.
+    var emoji: String? = nil
     let text: String
     var tint: Color = .tapBlue
     var fired: Bool = false
 
     var body: some View {
         HStack(spacing: 4) {
-            Image(systemName: fired ? "checkmark.circle.fill" : icon)
+            if let emoji, !fired {
+                PlaceIcon(icon: emoji)
+            } else {
+                Image(systemName: fired ? "checkmark.circle.fill" : icon)
+            }
             Text(text)
         }
         .font(.caption.weight(.medium))
@@ -92,6 +98,22 @@ struct ConditionChip: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 5)
         .background((fired ? Color.green : tint).opacity(0.12), in: Capsule())
+    }
+}
+
+/// A saved place's emoji, or the dumbbell symbol. The name is always next to it.
+struct PlaceIcon: View {
+    let icon: String
+
+    var body: some View {
+        Group {
+            if icon == SavedPlace.dumbbell {
+                Image(systemName: icon)
+            } else {
+                Text(icon)
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
 

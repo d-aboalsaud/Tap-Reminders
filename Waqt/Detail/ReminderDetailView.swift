@@ -363,10 +363,15 @@ struct ReminderDetailView: View {
                     .id("\(coordinate.latitude)-\(coordinate.longitude)-\(reminder.locationRadius)")
                 }
                 HStack {
-                    Label(
-                        "\(reminder.triggerType == .leave ? "Leave" : "Arrive") · \(reminder.locationName ?? "Pinned spot")",
-                        systemImage: "mappin.circle"
-                    )
+                    Label {
+                        Text("\(reminder.triggerType == .leave ? "Leave" : "Arrive") · \(reminder.locationName ?? "Pinned spot")")
+                    } icon: {
+                        if let emoji = reminder.locationEmoji {
+                            PlaceIcon(icon: emoji)
+                        } else {
+                            Image(systemName: "mappin.circle")
+                        }
+                    }
                     Spacer()
                     Button("Change") { showLocationEditor = true }
                         .font(.callout)
@@ -434,7 +439,8 @@ struct ReminderDetailView: View {
             name: spot.name,
             latitude: spot.coordinate.latitude,
             longitude: spot.coordinate.longitude,
-            radius: spot.radius
+            radius: spot.radius,
+            emoji: spot.emoji
         )
         // Read before inserting: the new place then shows up in `savedPlaces`.
         let known = savedPlaces
@@ -531,6 +537,9 @@ struct LocationConditionEditor: View {
                                     Image(systemName: selectedPlaceID == place.id ? "checkmark.circle.fill" : "circle")
                                         .font(.title3)
                                         .foregroundStyle(Color.tapBlue)
+                                    PlaceIcon(icon: place.icon)
+                                        .foregroundStyle(Color.primary)
+                                        .frame(width: 28)
                                     Text(place.name).foregroundStyle(Color.primary)
                                 }
                             }

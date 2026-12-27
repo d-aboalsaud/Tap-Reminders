@@ -194,4 +194,16 @@ final class SchedulingTests: XCTestCase {
         let half = reminder(interval: 30)
         XCTAssertTrue(half.intervalChipText?.hasPrefix("Every 30m") == true)
     }
+
+    func testPlaceEmojiGoesByTheNameUntilOneIsPicked() {
+        let place = SavedPlace(name: "Home", latitude: 0, longitude: 0)
+        XCTAssertEqual(place.icon, "🏠")
+        place.name = "My Gym"
+        XCTAssertEqual(place.icon, SavedPlace.dumbbell)
+        place.name = "Carla"
+        XCTAssertEqual(place.icon, "📍", "whole words only")
+        place.emoji = "🐴"
+        XCTAssertEqual(place.icon, "🐴")
+        XCTAssertEqual(Set(SavedPlace.emojiChoices).count, SavedPlace.emojiChoices.count)
+    }
 }

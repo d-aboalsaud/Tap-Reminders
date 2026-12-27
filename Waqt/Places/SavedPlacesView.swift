@@ -46,6 +46,10 @@ struct SavedPlacesView: View {
                             .allowsHitTesting(false)
                             .id("\(place.latitude)-\(place.longitude)")
 
+                            PlaceIcon(icon: place.icon)
+                                .font(.title2)
+                                .foregroundStyle(Color.primary)
+                                .frame(width: 34)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(place.name).foregroundStyle(.primary)
                                 Text("Radius \(Int(place.radius)) m · \(affectedReminders(for: place).count) reminder(s)")

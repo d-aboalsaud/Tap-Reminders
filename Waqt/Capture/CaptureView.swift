@@ -26,6 +26,8 @@ struct CaptureView: View {
     @State private var justSaved: Reminder?
     @State private var hintIndex = 0
     @State private var keyboardTop: CGFloat = .infinity
+    /// The screen has been up long enough for the keyboard to open correctly.
+    @State private var hasSettled = false
     @State private var showActionButtonGuide = false
     @FocusState private var textFocused: Bool
 
@@ -96,6 +98,14 @@ struct CaptureView: View {
                     }
                     .accessibilityLabel("Appearance")
                 }
+            }
+            .onChange(of: lastModeRaw) { _, _ in
+                hasSettled = true
+                guard mode == .text else { return }
+                // Stop listening, or it would save by itself while typing.
+                // What was heard so far moves into the text box.
+                let heard = voice.cancel()
+                if text.isEmpty { text = heard }
             }
             .onChange(of: router.captureFocusRequest) { _, _ in
                 // Fast-capture reset: refocus after the tab switch settles.
@@ -233,6 +243,7 @@ struct CaptureView: View {
                 if let place = preview.savedPlace {
                     ConditionChip(
                         icon: "mappin.circle.fill",
+                        emoji: place.icon,
                         text: Reminder.locationChipText(
                             place: place.name, trigger: preview.triggerType, delay: preview.locationDelayMinutes
                         ),
@@ -339,8 +350,12 @@ struct CaptureView: View {
         .task {
             // Focusing before the screen has settled at launch opens the
             // keyboard without moving the layout up, hiding the switch.
-            try? await Task.sleep(for: .milliseconds(350))
-            guard !Task.isCancelled else { return }
+            // Only then: coming from Voice, the keyboard should open at once.
+            if !hasSettled {
+                try? await Task.sleep(for: .milliseconds(350))
+                guard !Task.isCancelled else { return }
+                hasSettled = true
+            }
             textFocused = true
         }
     }

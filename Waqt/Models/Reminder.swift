@@ -167,6 +167,9 @@ final class Reminder {
         savedPlace?.name ?? adHocName
     }
 
+    /// Only saved places have one; a one-off spot shows a plain pin.
+    var locationEmoji: String? { savedPlace?.icon }
+
     /// The delay only applies when the place is the reminder's only condition.
     var activeLocationDelay: Int? {
         guard hasLocationCondition, !hasTimeCondition,

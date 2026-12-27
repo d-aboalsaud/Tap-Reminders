@@ -150,7 +150,10 @@ final class WaqtUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Edit"].waitForExistence(timeout: 4))
         // Race banner on the edit page proves both conditions landed.
         let racePredicate = NSPredicate(format: "label CONTAINS[c] 'Both conditions are set'")
-        XCTAssertTrue(app.staticTexts.containing(racePredicate).firstMatch.waitForExistence(timeout: 2),
+        let banner = app.staticTexts.containing(racePredicate).firstMatch
+        // It sits below the Alarm section, off screen until scrolled to.
+        for _ in 0..<3 where !banner.waitForExistence(timeout: 1) { app.swipeUp() }
+        XCTAssertTrue(banner.waitForExistence(timeout: 2),
                       "race banner missing — one condition was dropped")
         dismissDetailSheet()
 
@@ -317,7 +320,8 @@ final class WaqtUITests: XCTestCase {
         }
         XCTAssertTrue(nameField.exists, "map tap never dropped a pin")
         sleep(2) // the map may fill in the name of a shop at that spot
-        nameField.tap()
+        // The right end, so the cursor lands after the whole name.
+        nameField.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
         if let old = nameField.value as? String, old != nameField.placeholderValue {
             nameField.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count))
         }

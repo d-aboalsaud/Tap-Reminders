@@ -41,6 +41,18 @@ final class PlaceSearch: NSObject, ObservableObject, MKLocalSearchCompleterDeleg
         await places(MKLocalSearch.Request(completion: suggestion))
     }
 
+    /// The one result with the suggestion's name and address. Nil for
+    /// suggestions like "Coffee, Search Nearby", which mean several places.
+    static func exactMatch(for suggestion: MKLocalSearchCompletion, in items: [MKMapItem]) -> MKMapItem? {
+        let street = suggestion.subtitle.split(separator: ",").first.map(String.init) ?? ""
+        guard !street.isEmpty else { return nil }
+        let matches = items.filter { item in
+            item.name?.localizedCaseInsensitiveCompare(suggestion.title) == .orderedSame
+                && item.placemark.title?.localizedCaseInsensitiveContains(street) == true
+        }
+        return matches.count == 1 ? matches[0] : nil
+    }
+
     static func places(matching text: String, near region: MKCoordinateRegion?) async -> [MKMapItem] {
         let request = MKLocalSearch.Request()
         request.naturalLanguageQuery = text

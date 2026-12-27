@@ -20,12 +20,17 @@ final class VoiceCaptureController: NSObject, ObservableObject {
     /// Called with the final transcript when recording auto-stops after silence.
     var onAutoStop: ((String) -> Void)?
     private var silenceTimer: Timer?
+    /// False once cancelled, so a late permission answer doesn't start recording.
+    private var wantsRecording = false
+    /// Giving the audio back to other apps, still running after `cancel()`.
+    private var releasingAudio: Task<Void, Never>?
     private var lastTranscriptChange: Date = .now
     private static let silenceWindow: TimeInterval = 1.5
 
     func start() {
         errorMessage = nil
         transcript = ""
+        wantsRecording = true
 
         SFSpeechRecognizer.requestAuthorization { [weak self] status in
             Task { @MainActor in
@@ -40,6 +45,9 @@ final class VoiceCaptureController: NSObject, ObservableObject {
                             self.errorMessage = "Microphone permission is required."
                             return
                         }
+                        // Otherwise the old release could switch off the new recording.
+                        await self.releasingAudio?.value
+                        guard self.wantsRecording, !self.isRecording else { return }
                         self.beginRecording()
                     }
                 }
@@ -83,7 +91,8 @@ final class VoiceCaptureController: NSObject, ObservableObject {
 
             task = recognizer.recognitionTask(with: request) { [weak self] result, error in
                 Task { @MainActor in
-                    guard let self else { return }
+                    // A stopped recording can still report back; ignore it.
+                    guard let self, self.request === request else { return }
                     if let result {
                         let updated = result.bestTranscription.formattedString
                         if updated != self.transcript {
@@ -127,7 +136,26 @@ final class VoiceCaptureController: NSObject, ObservableObject {
         return transcript
     }
 
+    /// Leaves voice without saving. Returns what was heard if it was recording.
+    func cancel() -> String {
+        wantsRecording = false
+        guard isRecording else { return "" }
+        let heard = transcript
+        stopEngine()
+        transcript = ""
+        // iOS can take a moment here; waiting for it would freeze the screen.
+        releasingAudio = Task.detached {
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        }
+        return heard
+    }
+
     private func stopEngineOnly() {
+        stopEngine()
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    }
+
+    private func stopEngine() {
         silenceTimer?.invalidate()
         silenceTimer = nil
         if audioEngine.isRunning {
@@ -140,7 +168,6 @@ final class VoiceCaptureController: NSObject, ObservableObject {
         task = nil
         isRecording = false
         audioLevel = 0
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
     /// Speaks the parsed-capture confirmation (voice mode only).

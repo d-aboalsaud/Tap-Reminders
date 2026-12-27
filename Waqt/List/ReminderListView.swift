@@ -146,6 +146,7 @@ struct ReminderRow: View {
                 if reminder.hasLocationCondition {
                     ConditionChip(
                         icon: "mappin.circle.fill",
+                        emoji: reminder.locationEmoji,
                         text: reminder.locationChipText,
                         tint: .tapIndigo,
                         fired: reminder.locationFired

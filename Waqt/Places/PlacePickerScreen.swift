@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftData
 import MapKit
 
 /// A spot chosen on the map.
@@ -6,6 +7,8 @@ struct PickedSpot {
     var name: String
     var coordinate: CLLocationCoordinate2D
     var radius: Double
+    /// Nil lets Waqt choose one from the name.
+    var emoji: String? = nil
 }
 
 /// Full-screen map with a search bar on top, the way map apps work: type and
@@ -21,7 +24,11 @@ struct PlacePickerScreen: View {
     let onSave: (PickedSpot) -> Void
 
     @StateObject private var search = PlaceSearch()
+    @Query private var savedPlaces: [SavedPlace]
+    @AppStorage("placeMapSatellite") private var satellite = false
     @State private var query = ""
+    /// Text the app put in the search bar itself, which isn't typing.
+    @State private var filledIn: String?
     @State private var results: [MKMapItem] = []
     @State private var message: String?
     @State private var isSearching = false
@@ -33,10 +40,12 @@ struct PlacePickerScreen: View {
     @State private var nameFromMap: String?
     @State private var address: String?
     @State private var radius: Double = 150
+    @State private var emoji: String?
+    @State private var showEmojis = false
 
     @State private var camera: MapCameraPosition = .userLocation(
         fallback: .region(MKCoordinateRegion(
-            center: CLLocationCoordinate2D(latitude: 30.0444, longitude: 31.2357),
+            center: Self.fallbackCenter,
             span: MKCoordinateSpan(latitudeDelta: 0.05, longitudeDelta: 0.05)
         ))
     )
@@ -50,7 +59,10 @@ struct PlacePickerScreen: View {
     @FocusState private var focus: Field?
     private enum Field { case search, name }
 
+    /// Shown only while the position isn't known.
+    private static let fallbackCenter = CLLocationCoordinate2D(latitude: 30.0444, longitude: 31.2357)
     private static let barHeight: CGFloat = 52
+    private static let buttonHeight: CGFloat = 44
 
     init(
         start: PickedSpot? = nil, nameRequired: Bool, suggestedName: String = "",
@@ -60,6 +72,11 @@ struct PlacePickerScreen: View {
         self.nameRequired = nameRequired
         self.suggestedName = suggestedName
         self.onSave = onSave
+        // Set here, not when the screen appears: by then the map is already
+        // following the user, and it would ignore the move to a saved place.
+        if let start {
+            _camera = State(initialValue: Self.position(around: start.coordinate, radius: start.radius))
+        }
     }
 
     var body: some View {
@@ -68,13 +85,19 @@ struct PlacePickerScreen: View {
             VStack(spacing: 8) {
                 searchBar
                 if focus != .name { searchPanel }
+                if focus == nil && results.isEmpty && message == nil { mapButtons }
             }
             .padding(.horizontal, 12)
             .padding(.top, 8)
         }
         .onAppear(perform: loadStart)
+        .task { await showWhereIAm() }
+        .sheet(isPresented: $showEmojis) { emojiGrid }
         .onChange(of: query) { _, text in
-            guard focus == .search else { return }
+            // Focus can still look active just after a pick; without this check
+            // the pick would cancel its own search and seem to do nothing.
+            guard focus == .search, text != filledIn else { return }
+            filledIn = nil
             // Typing again starts a new search.
             request += 1
             isSearching = false
@@ -90,6 +113,15 @@ struct PlacePickerScreen: View {
         MapReader { proxy in
             Map(position: $camera) {
                 UserAnnotation()
+                // Saved already, so the same place isn't added twice.
+                ForEach(otherSavedPlaces) { place in
+                    Annotation(place.name, coordinate: place.coordinate) {
+                        PlaceIcon(icon: place.icon)
+                            .font(.title3)
+                            .frame(width: 40, height: 40)
+                            .background(.regularMaterial, in: Circle())
+                    }
+                }
                 ForEach(results, id: \.self) { item in
                     Marker(item.name ?? "Place", coordinate: item.placemark.coordinate)
                         .tint(.red)
@@ -102,6 +134,7 @@ struct PlacePickerScreen: View {
                         .stroke(Color.tapBlue, lineWidth: 1.5)
                 }
             }
+            .mapStyle(satellite ? .hybrid : .standard)
             .mapControls {
                 MapUserLocationButton()
                 MapCompass()
@@ -112,11 +145,19 @@ struct PlacePickerScreen: View {
                 Color.clear
                     .onAppear { mapHeight = geometry.size.height }
             })
-            // Keeps the location button and the pin clear of the search bar.
-            .safeAreaPadding(.top, Self.barHeight + 12)
+            // Keeps the location button and the pin clear of the search bar and buttons.
+            .safeAreaPadding(.top, Self.barHeight + Self.buttonHeight + 20)
             .safeAreaInset(edge: .bottom) {
                 if focus != .search && results.isEmpty { bottomCard }
             }
+        }
+    }
+
+    /// All saved places except the one being edited, which has its own pin.
+    private var otherSavedPlaces: [SavedPlace] {
+        savedPlaces.filter { place in
+            guard let start else { return true }
+            return place.latitude != start.coordinate.latitude || place.longitude != start.coordinate.longitude
         }
     }
 
@@ -177,6 +218,74 @@ struct PlacePickerScreen: View {
         .shadow(color: .black.opacity(0.18), radius: 8, y: 2)
     }
 
+    // MARK: - Nearby and satellite
+
+    private static let kinds: [(name: String, icon: String)] = [
+        ("Mosque", "moon.stars.fill"),
+        ("Cafe", "cup.and.saucer.fill"),
+        ("Restaurant", "fork.knife"),
+        ("Supermarket", "cart.fill"),
+        ("Gas station", "fuelpump.fill"),
+        ("Pharmacy", "pills.fill"),
+        ("Hospital", "cross.case.fill"),
+        ("Gym", "dumbbell.fill"),
+        ("Mall", "bag.fill"),
+        ("Bank", "building.columns.fill"),
+        ("School", "graduationcap.fill"),
+    ]
+
+    private var mapButtons: some View {
+        HStack {
+            Menu {
+                ForEach(Self.kinds, id: \.name) { kind in
+                    Button { findNearby(kind.name) } label: { Label(kind.name, systemImage: kind.icon) }
+                }
+            } label: {
+                pill("Find nearby", icon: "square.grid.2x2.fill")
+            }
+            .menuOrder(.fixed)
+            Spacer()
+            Button { satellite.toggle() } label: {
+                // Says what a tap switches to.
+                pill(satellite ? "Map" : "Satellite", icon: satellite ? "map.fill" : "globe.americas.fill")
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func pill(_ title: String, icon: String) -> some View {
+        Label(title, systemImage: icon)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Color.primary)
+            .padding(.horizontal, 14)
+            .frame(height: Self.buttonHeight)
+            .background(.regularMaterial, in: Capsule())
+            .contentShape(Capsule())
+            .shadow(color: .black.opacity(0.18), radius: 8, y: 2)
+    }
+
+    /// Around the middle of the map, nearest first.
+    private func findNearby(_ kind: String) {
+        var region = visibleRegion
+        // Zoomed far out, "nearby" would mean the whole country.
+        if let span = region?.span {
+            region?.span = MKCoordinateSpan(
+                latitudeDelta: min(span.latitudeDelta, 0.2), longitudeDelta: min(span.longitudeDelta, 0.2)
+            )
+        }
+        fillIn(kind)
+        run {
+            let found = await PlaceSearch.places(matching: kind, near: region)
+            guard let center = region?.center else { return found }
+            let middle = CLLocation(latitude: center.latitude, longitude: center.longitude)
+            func distance(_ item: MKMapItem) -> Double {
+                let c = item.placemark.coordinate
+                return middle.distance(from: CLLocation(latitude: c.latitude, longitude: c.longitude))
+            }
+            return found.sorted { distance($0) < distance($1) }
+        }
+    }
+
     // MARK: - Suggestions and results
 
     /// Short enough that the map stays visible underneath.
@@ -190,6 +299,13 @@ struct PlacePickerScreen: View {
                 .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20))
         } else if !results.isEmpty {
             panel {
+                // Otherwise it looks like the same list as before the tap.
+                Text("\(results.count) places found. Which one?")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Color.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 14)
+                    .padding(.top, 12)
                 ForEach(results, id: \.self) { item in
                     row(
                         icon: "mappin.circle.fill",
@@ -266,8 +382,18 @@ struct PlacePickerScreen: View {
 
     private func choose(_ suggestion: MKLocalSearchCompletion) {
         focus = nil
-        query = suggestion.title
-        run { await PlaceSearch.places(for: suggestion) }
+        fillIn(suggestion.title)
+        run {
+            let found = await PlaceSearch.places(for: suggestion)
+            // The exact place that was tapped goes straight to the pin.
+            if let exact = PlaceSearch.exactMatch(for: suggestion, in: found) { return [exact] }
+            return found
+        }
+    }
+
+    private func fillIn(_ text: String) {
+        filledIn = text
+        query = text
     }
 
     private func searchTyped() {
@@ -308,7 +434,7 @@ struct PlacePickerScreen: View {
         request += 1
         results = []
         message = nil
-        query = item.name ?? query
+        fillIn(item.name ?? query)
         place(at: item.placemark.coordinate, name: item.name, address: item.placemark.title)
         moveCamera(to: item.placemark.coordinate)
     }
@@ -345,6 +471,23 @@ struct PlacePickerScreen: View {
         drop(at: location.coordinate, reach: 40)
     }
 
+    /// The map opens on its fallback city if iOS doesn't know the position yet,
+    /// and stays there. Move it once the position is known, unless it's in use.
+    private func showWhereIAm() async {
+        guard start == nil, pin == nil else { return }
+        guard let found = await PlaceSearch.currentLocation(), !Task.isCancelled else { return }
+        guard pin == nil, results.isEmpty, !isSearching else { return }
+        // Only if the map still shows the fallback: anywhere else, it found the
+        // user by itself or they dragged it. (`positionedByUser` can't tell; it
+        // turns true without a touch.)
+        if let center = visibleRegion?.center {
+            let shown = CLLocation(latitude: center.latitude, longitude: center.longitude)
+            let fallback = CLLocation(latitude: Self.fallbackCenter.latitude, longitude: Self.fallbackCenter.longitude)
+            guard shown.distance(from: fallback) < 300 else { return }
+        }
+        moveCamera(to: found.coordinate, animated: false)
+    }
+
     private func place(at coordinate: CLLocationCoordinate2D, name found: String?, address: String?) {
         pin = coordinate
         self.address = address
@@ -354,11 +497,15 @@ struct PlacePickerScreen: View {
         }
     }
 
-    private func moveCamera(to coordinate: CLLocationCoordinate2D, animated: Bool = true) {
+    private static func position(around coordinate: CLLocationCoordinate2D, radius: Double) -> MapCameraPosition {
         let size = max(radius * 6, 800)
-        let position = MapCameraPosition.region(MKCoordinateRegion(
+        return .region(MKCoordinateRegion(
             center: coordinate, latitudinalMeters: size, longitudinalMeters: size
         ))
+    }
+
+    private func moveCamera(to coordinate: CLLocationCoordinate2D, animated: Bool = true) {
+        let position = Self.position(around: coordinate, radius: radius)
         if animated {
             withAnimation { camera = position }
         } else {
@@ -392,10 +539,13 @@ struct PlacePickerScreen: View {
                 .frame(maxWidth: .infinity)
             } else {
                 VStack(alignment: .leading, spacing: 12) {
-                    TextField("Home, Work, Gym…", text: $name)
-                        .font(.title3.weight(.semibold))
-                        .focused($focus, equals: .name)
-                        .submitLabel(.done)
+                    HStack(spacing: 12) {
+                        if nameRequired { emojiButton }
+                        TextField("Home, Work, Gym…", text: $name)
+                            .font(.title3.weight(.semibold))
+                            .focused($focus, equals: .name)
+                            .submitLabel(.done)
+                    }
                     if let address {
                         Text(address)
                             .font(.footnote)
@@ -421,6 +571,70 @@ struct PlacePickerScreen: View {
         .shadow(color: .black.opacity(0.18), radius: 8, y: 2)
         .padding(.horizontal, 12)
         .padding(.bottom, 8)
+    }
+
+    private var shownEmoji: String { emoji ?? SavedPlace.suggestedEmoji(for: name) }
+
+    private func spokenName(_ icon: String) -> String {
+        icon == SavedPlace.dumbbell ? "Dumbbell" : icon
+    }
+
+    private var emojiButton: some View {
+        Button {
+            focus = nil
+            showEmojis = true
+        } label: {
+            PlaceIcon(icon: shownEmoji)
+                .font(.title2)
+                .frame(width: 48, height: 48)
+                .background(Color.tapBlue.opacity(0.12), in: Circle())
+                .overlay(alignment: .bottomTrailing) {
+                    // Shows that it can be changed.
+                    Image(systemName: "pencil.circle.fill")
+                        .font(.footnote)
+                        .foregroundStyle(.white, Color.tapBlue)
+                }
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Emoji for this place")
+        .accessibilityValue(spokenName(shownEmoji))
+    }
+
+    private var emojiGrid: some View {
+        NavigationStack {
+            ScrollView {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 52), spacing: 8)], spacing: 8) {
+                    ForEach(SavedPlace.emojiChoices, id: \.self) { choice in
+                        Button {
+                            emoji = choice
+                            showEmojis = false
+                        } label: {
+                            PlaceIcon(icon: choice)
+                                .font(.largeTitle)
+                                .frame(width: 52, height: 52)
+                                .background(
+                                    Color.tapBlue.opacity(choice == shownEmoji ? 0.2 : 0),
+                                    in: RoundedRectangle(cornerRadius: 12)
+                                )
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(spokenName(choice))
+                        .accessibilityAddTraits(choice == shownEmoji ? .isSelected : [])
+                    }
+                }
+                .padding()
+            }
+            .navigationTitle("Pick an emoji")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { showEmojis = false }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
     }
 
     private var sizeControls: some View {
@@ -455,7 +669,7 @@ struct PlacePickerScreen: View {
 
     private func save() {
         guard let pin, canSave else { return }
-        onSave(PickedSpot(name: trimmedName, coordinate: pin, radius: radius))
+        onSave(PickedSpot(name: trimmedName, coordinate: pin, radius: radius, emoji: emoji))
         dismiss()
     }
 
@@ -466,6 +680,6 @@ struct PlacePickerScreen: View {
         name = start.name
         pin = start.coordinate
         radius = start.radius
-        moveCamera(to: start.coordinate, animated: false)
+        emoji = start.emoji
     }
 }

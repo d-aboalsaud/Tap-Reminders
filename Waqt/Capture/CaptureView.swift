@@ -26,7 +26,12 @@ struct CaptureView: View {
     @State private var justSaved: Reminder?
     @State private var hintIndex = 0
     @State private var keyboardTop: CGFloat = .infinity
+    /// The screen has been up long enough for the keyboard to open correctly.
+    @State private var hasSettled = false
     @State private var showActionButtonGuide = false
+    /// The text before its last change, and when that was. See `wordsToSave`.
+    @State private var textBefore = ""
+    @State private var textChangedAt = Date.distantPast
     @FocusState private var textFocused: Bool
 
     private static let hints = [
@@ -96,6 +101,14 @@ struct CaptureView: View {
                     }
                     .accessibilityLabel("Appearance")
                 }
+            }
+            .onChange(of: lastModeRaw) { _, _ in
+                hasSettled = true
+                guard mode == .text else { return }
+                // Stop listening, or it would save by itself while typing.
+                // What was heard so far moves into the text box.
+                let heard = voice.cancel()
+                if text.isEmpty { text = heard }
             }
             .onChange(of: router.captureFocusRequest) { _, _ in
                 // Fast-capture reset: refocus after the tab switch settles.
@@ -233,6 +246,7 @@ struct CaptureView: View {
                 if let place = preview.savedPlace {
                     ConditionChip(
                         icon: "mappin.circle.fill",
+                        emoji: place.icon,
                         text: Reminder.locationChipText(
                             place: place.name, trigger: preview.triggerType, delay: preview.locationDelayMinutes
                         ),
@@ -292,9 +306,33 @@ struct CaptureView: View {
 
     // MARK: - Text
 
+    private var typedText: Binding<String> {
+        Binding(
+            get: { text },
+            set: { new in
+                if new != text {
+                    textBefore = text
+                    textChangedAt = .now
+                }
+                text = new
+            }
+        )
+    }
+
+    /// Tapping Save makes iOS autocorrect the last word, which can turn the
+    /// name of a saved place into another word. Then keep what was typed.
+    private var wordsToSave: String {
+        guard Date.now.timeIntervalSince(textChangedAt) < 0.5,
+              !text.hasPrefix(textBefore), !textBefore.hasPrefix(text),
+              CaptureParser.parse(text, savedPlaces: savedPlaces).savedPlace == nil,
+              CaptureParser.parse(textBefore, savedPlaces: savedPlaces).savedPlace != nil
+        else { return text }
+        return textBefore
+    }
+
     private var textUI: some View {
         VStack(spacing: 16) {
-            TextField(Self.hints[hintIndex], text: $text)
+            TextField(Self.hints[hintIndex], text: typedText)
                 .onReceive(hintTimer) { _ in
                     // Swapping the placeholder while the field is focused can
                     // drop keyboard focus — only cycle while idle.
@@ -310,7 +348,7 @@ struct CaptureView: View {
                     if text.trimmingCharacters(in: .whitespaces).isEmpty {
                         textFocused = false
                     } else {
-                        commit(text, spoken: false)
+                        commit(wordsToSave, spoken: false)
                     }
                 }
                 .padding()
@@ -319,7 +357,7 @@ struct CaptureView: View {
             if AlarmScheduler.isSupported { alarmToggle }
 
             Button {
-                commit(text, spoken: false)
+                commit(wordsToSave, spoken: false)
             } label: {
                 Label("Save", systemImage: "arrow.up.circle.fill")
                     .font(.title3.weight(.semibold))
@@ -339,8 +377,12 @@ struct CaptureView: View {
         .task {
             // Focusing before the screen has settled at launch opens the
             // keyboard without moving the layout up, hiding the switch.
-            try? await Task.sleep(for: .milliseconds(350))
-            guard !Task.isCancelled else { return }
+            // Only then: coming from Voice, the keyboard should open at once.
+            if !hasSettled {
+                try? await Task.sleep(for: .milliseconds(350))
+                guard !Task.isCancelled else { return }
+                hasSettled = true
+            }
             textFocused = true
         }
     }

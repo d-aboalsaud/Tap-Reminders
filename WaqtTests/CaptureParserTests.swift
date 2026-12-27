@@ -227,6 +227,16 @@ final class CaptureParserTests: XCTestCase {
         XCTAssertFalse(parsed.hasCondition)
     }
 
+    func testAlarmWords() {
+        let gym = parse("set an alarm at 7am for gym")
+        XCTAssertTrue(gym.wantsAlarm)
+        XCTAssertEqual(gym.content, "alarm for gym")
+        XCTAssertNotNil(gym.fireDate, "the time must not be read as a place")
+        XCTAssertNil(gym.savedPlace)
+        XCTAssertTrue(parse("wake me up at 6am").wantsAlarm)
+        XCTAssertFalse(parse("fix the alarm at 5pm").wantsAlarm)
+    }
+
     func testPlainTextHasNoCondition() {
         let parsed = parse("buy milk")
         XCTAssertEqual(parsed.content, "buy milk")

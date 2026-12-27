@@ -11,7 +11,10 @@ struct ReminderDetailView: View {
     @Query private var savedPlaces: [SavedPlace]
 
     @Bindable var reminder: Reminder
+    /// Turn the alarm on when the page opens (asked for on the Capture screen).
+    var startWithAlarm = false
 
+    @State private var didStart = false
     @State private var showLocationEditor = false
     @State private var showAlarmDenied = false
     @State private var waitingForAlarmAccess = false
@@ -64,7 +67,16 @@ struct ReminderDetailView: View {
         }
         .navigationTitle("Edit")
         .navigationBarTitleDisplayMode(.inline)
-        .onDisappear { persist() }
+        .onDisappear {
+            // Deleted from here or by Cancel: scheduling it again would still remind.
+            if !reminder.isDeleted && reminder.modelContext != nil { persist() }
+        }
+        .onAppear {
+            guard startWithAlarm, !didStart else { return }
+            didStart = true
+            // Without a time there is nothing to ring yet; the row says so.
+            if AlarmScheduler.isSupported && reminder.canUseAlarm { alarmBinding.wrappedValue = true }
+        }
         .alert("Allow alarms for Waqt", isPresented: $showAlarmDenied) {
             Button("Open Settings") {
                 // iOS asks only once; after a no, the switch is on Waqt's Settings page.
@@ -180,11 +192,7 @@ struct ReminderDetailView: View {
                         }
                     }
                 }
-                if AlarmScheduler.isSupported && reminder.canUseAlarm {
-                    Toggle(isOn: alarmBinding) {
-                        Label("Ring as an alarm", systemImage: "alarm")
-                    }
-                }
+                alarmRow
                 Button("Remove time", role: .destructive) {
                     reminder.fireDate = nil
                     reminder.timeFired = false
@@ -202,8 +210,35 @@ struct ReminderDetailView: View {
                 } label: {
                     Label("Pick date & time", systemImage: "calendar.badge.clock")
                 }
+                alarmRow
             }
         }
+    }
+
+    /// Always shown, with the reason when it can't be used: a missing switch
+    /// looks like a missing feature.
+    private var alarmRow: some View {
+        let problem = alarmProblem
+        return VStack(alignment: .leading, spacing: 4) {
+            Toggle(isOn: alarmBinding) {
+                Label("Ring as an alarm", systemImage: "alarm")
+            }
+            .disabled(problem != nil)
+            if let problem {
+                Text(problem).font(.caption).foregroundStyle(Color.secondary)
+            }
+        }
+    }
+
+    private var alarmProblem: String? {
+        if !AlarmScheduler.isSupported {
+            if #available(iOS 26.0, *) { return "Alarms aren't included in this build of Waqt." }
+            return "Alarms need iOS 26 or later."
+        }
+        if reminder.hasLocationCondition { return "Alarms only work with a time, not a place." }
+        if !reminder.hasTimeCondition { return "Pick a time first." }
+        if reminder.repeatRule == .monthly { return "Alarms can't repeat every month." }
+        return nil
     }
 
     /// Non-optional bridge so the inline DatePicker can edit the optional date.
@@ -216,12 +251,14 @@ struct ReminderDetailView: View {
 
     private var alarmBinding: Binding<Bool> {
         Binding(
-            get: { reminder.usesAlarm },
+            get: { reminder.usesAlarm && reminder.canUseAlarm },
             set: { wanted in
                 reminder.usesAlarm = wanted
                 guard wanted else { return persist() }
                 Task { @MainActor in
-                    if await AlarmScheduler.requestAccess() {
+                    let allowed = await AlarmScheduler.requestAccess()
+                    guard !reminder.isDeleted, reminder.modelContext != nil else { return }
+                    if allowed {
                         persist()
                     } else {
                         reminder.usesAlarm = false

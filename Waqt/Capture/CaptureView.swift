@@ -17,6 +17,11 @@ struct CaptureView: View {
     @StateObject private var voice = VoiceCaptureController()
     @State private var text = ""
     @State private var isUrgent = false
+    @State private var isAlarm = false
+    /// What was typed, so Cancel can put it back to be fixed.
+    @State private var lastTyped = ""
+    /// The reminder just saved should ring; its page asks for permission.
+    @State private var savedWithAlarm = false
     @State private var justSaved: Reminder?
     @State private var hintIndex = 0
     @State private var keyboardTop: CGFloat = .infinity
@@ -47,6 +52,7 @@ struct CaptureView: View {
         guard !trimmed.isEmpty else { return nil }
         var parsed = CaptureParser.parse(trimmed, savedPlaces: savedPlaces)
         if isUrgent { parsed.isUrgent = true }
+        if isAlarm { parsed.wantsAlarm = true }
         return parsed
     }
 
@@ -108,14 +114,19 @@ struct CaptureView: View {
             .sheet(isPresented: $showActionButtonGuide) { ActionButtonGuide() }
             .sheet(item: $justSaved) { reminder in
                 NavigationStack {
-                    ReminderDetailView(reminder: reminder)
+                    ReminderDetailView(reminder: reminder, startWithAlarm: savedWithAlarm)
                         .toolbar {
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button("Cancel") { discard(reminder) }
+                            }
                             ToolbarItem(placement: .confirmationAction) {
                                 Button("Done") { justSaved = nil }
                             }
                         }
                 }
                 .presentationDetents([.large])
+                // Swiping down left it unclear whether the reminder was kept.
+                .interactiveDismissDisabled()
             }
         }
     }
@@ -140,6 +151,7 @@ struct CaptureView: View {
             liveChips
                 .animation(.snappy(duration: 0.25), value: currentInput)
                 .animation(.snappy(duration: 0.25), value: isUrgent)
+                .animation(.snappy(duration: 0.25), value: isAlarm)
 
             Spacer(minLength: 0)
         }
@@ -191,6 +203,13 @@ struct CaptureView: View {
                 if preview.isUrgent {
                     ConditionChip(icon: "flame.fill", text: "Urgent", tint: .orange)
                         .transition(.scale.combined(with: .opacity))
+                }
+                if preview.wantsAlarm && AlarmScheduler.isSupported {
+                    ConditionChip(
+                        icon: "alarm.fill",
+                        text: preview.fireDate == nil ? "Alarm needs a time" : "Alarm"
+                    )
+                    .transition(.scale.combined(with: .opacity))
                 }
                 if let date = preview.fireDate {
                     if preview.repeatRule != .none {
@@ -260,7 +279,7 @@ struct CaptureView: View {
             }
             .buttonStyle(.plain)
 
-            urgencyToggle
+            optionButtons
         }
         .onAppear {
             voice.onAutoStop = { transcript in
@@ -295,7 +314,7 @@ struct CaptureView: View {
                 .padding()
                 .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 14))
 
-            urgencyToggle
+            optionButtons
 
             Button {
                 commit(text, spoken: false)
@@ -322,6 +341,31 @@ struct CaptureView: View {
             guard !Task.isCancelled else { return }
             textFocused = true
         }
+    }
+
+    private var optionButtons: some View {
+        HStack(spacing: 16) {
+            urgencyToggle
+            if AlarmScheduler.isSupported { alarmToggle }
+        }
+    }
+
+    private var alarmToggle: some View {
+        Button {
+            isAlarm.toggle()
+            Haptics.tap()
+        } label: {
+            Label("Alarm", systemImage: isAlarm ? "alarm.fill" : "alarm")
+                .font(.headline)
+                .foregroundStyle(isAlarm ? Color.tapBlue : Color.secondary)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .background(
+                    isAlarm ? Color.tapBlue.opacity(0.15) : Color.secondary.opacity(0.08),
+                    in: Capsule()
+                )
+        }
+        .accessibilityLabel(isAlarm ? "Alarm on" : "Alarm off")
     }
 
     private var urgencyToggle: some View {
@@ -370,6 +414,15 @@ struct CaptureView: View {
         .pickerStyle(.segmented)
     }
 
+    /// Cancel on the page shown after saving: remove the reminder, keep the words.
+    private func discard(_ reminder: Reminder) {
+        justSaved = nil
+        RaceCoordinator.deactivate(reminder, geofence: geofence)
+        context.delete(reminder)
+        try? context.save()
+        if mode == .text { text = lastTyped }
+    }
+
     // MARK: - Commit (auto-save, no confirm screen)
 
     private func commit(_ raw: String, spoken: Bool) {
@@ -378,6 +431,7 @@ struct CaptureView: View {
 
         var parsed = CaptureParser.parse(trimmed, savedPlaces: savedPlaces)
         if isUrgent { parsed.isUrgent = true }
+        if isAlarm { parsed.wantsAlarm = true }
 
         let reminder = Reminder(
             content: parsed.content,
@@ -398,8 +452,11 @@ struct CaptureView: View {
         }
         Haptics.success()
 
+        lastTyped = spoken ? "" : trimmed
         text = ""
         isUrgent = false
+        isAlarm = false
+        savedWithAlarm = parsed.wantsAlarm
         // Land on the reminder's page so the parse can be checked and fixed.
         justSaved = reminder
     }

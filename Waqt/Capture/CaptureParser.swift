@@ -11,6 +11,8 @@ struct ParsedCapture {
     var intervalMinutes: Int? = nil
     /// "5 minutes after I arrive at Work"
     var locationDelayMinutes: Int? = nil
+    /// "set an alarm for 7am", "wake me up at 6"
+    var wantsAlarm = false
 
     var hasCondition: Bool { fireDate != nil || savedPlace != nil || intervalMinutes != nil }
 
@@ -70,6 +72,19 @@ enum CaptureParser {
         // "remind me to buy milk" → content should be "buy milk".
         if let range = text.range(
             of: #"^\s*remind me( to| that)?\s+"#,
+            options: [.regularExpression, .caseInsensitive]
+        ) {
+            text.removeSubrange(range)
+        }
+
+        // Only at the start, so "fix the alarm at 5pm" stays a normal reminder.
+        let wantsAlarm = text.range(
+            of: #"^((set|create|make|add|put)\s+)?((an|a|the|my)\s+)?alarm\b|^wake me\b"#,
+            options: [.regularExpression, .caseInsensitive]
+        ) != nil
+        // "set an alarm for the gym" → "alarm for the gym"
+        if let range = text.range(
+            of: #"^(set|create|make|add|put)\s+((an|a|the|my)\s+)?(?=alarm\b)"#,
             options: [.regularExpression, .caseInsensitive]
         ) {
             text.removeSubrange(range)
@@ -160,6 +175,8 @@ enum CaptureParser {
             content = String(content.dropFirst(3)).trimmingCharacters(in: .whitespaces)
         }
 
+        if wantsAlarm, content.lowercased() == "alarm for" { content = "alarm" }
+
         return ParsedCapture(
             content: content.isEmpty ? text : content,
             isUrgent: urgent,
@@ -167,7 +184,8 @@ enum CaptureParser {
             savedPlace: repeatRule == .none ? locationMatch?.0 : nil,
             triggerType: repeatRule == .none ? locationMatch?.1 : nil,
             repeatRule: repeatRule,
-            locationDelayMinutes: repeatRule == .none && fireDate == nil ? delay?.minutes : nil
+            locationDelayMinutes: repeatRule == .none && fireDate == nil ? delay?.minutes : nil,
+            wantsAlarm: wantsAlarm
         )
     }
 
@@ -346,6 +364,9 @@ enum CaptureParser {
             start = leaveRange.lowerBound
         } else if let arriveRange = lastRange(ofAny: arrivePhrases, in: lowered, within: window),
                   lowered.distance(from: arriveRange.upperBound, to: nameRange.lowerBound) <= maxGap {
+            // "at 7am for gym": that "at" belongs to the time, not the place.
+            let gap = lowered[arriveRange.upperBound..<nameRange.lowerBound]
+            if gap.first(where: { $0 != " " })?.isNumber == true { return nil }
             trigger = .arrive
             start = arriveRange.lowerBound
         } else {
@@ -515,7 +536,9 @@ enum CaptureParser {
     }
 
     private static func cleanContent(_ raw: String) -> String {
-        var s = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        // A phrase removed from the middle leaves two spaces behind.
+        var s = raw.replacingOccurrences(of: " {2,}", with: " ", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
         // Strip dangling connectors left after removing the condition phrase.
         let danglers = ["at", "on", "by", "when", "when i", "to", "and", ",", "every"]
         var changed = true

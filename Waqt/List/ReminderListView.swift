@@ -18,7 +18,7 @@ struct ReminderListView: View {
                     RippleEmptyState(
                         icon: "bell.badge",
                         title: "No reminders yet",
-                        message: "Capture one with your voice or a quick line of text."
+                        message: "Tap Remind me, then say it or type it."
                     )
                     .listRowSeparator(.hidden)
                 }

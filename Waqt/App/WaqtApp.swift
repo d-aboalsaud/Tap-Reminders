@@ -97,7 +97,7 @@ struct RootView: View {
     var body: some View {
         TabView(selection: $router.selectedTab) {
             CaptureView()
-                .tabItem { Label("Capture", systemImage: "plus.circle.fill") }
+                .tabItem { Label("Remind me", systemImage: "plus.circle.fill") }
                 .tag(0)
             ReminderListView()
                 .tabItem { Label("Reminders", systemImage: "list.bullet") }

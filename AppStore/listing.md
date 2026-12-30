@@ -49,7 +49,7 @@ Location reminders use region monitoring, which needs "Always" location access s
 
 To try it quickly:
 1. Places tab → + → tap the map at your current position → name it "Test" → Save.
-2. Capture tab → type "check this in 1 minute when I leave Test" → Save.
+2. Remind me tab → type "check this in 1 minute when I leave Test" → Save.
 3. After a minute you get a quiet "The time came" notification; when you leave the place, you get the full reminder.
 
 Time-only reminders, e.g. "stretch in 1 minute", fire on their own. Urgent reminders ("!! stretch in 1 minute") use the Time Sensitive notification level so they reach you through Focus.

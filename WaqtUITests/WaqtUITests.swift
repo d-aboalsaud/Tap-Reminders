@@ -68,7 +68,7 @@ final class WaqtUITests: XCTestCase {
     }
 
     private func typeCapture(_ text: String) {
-        goToTab("Capture")
+        goToTab("Remind me")
         let textSegment = app.buttons["Text"]
         if textSegment.waitForExistence(timeout: 2) { textSegment.tap() }
         let field = app.textFields["captureField"]
@@ -200,7 +200,7 @@ final class WaqtUITests: XCTestCase {
             add(shot)
         }
 
-        goToTab("Capture")
+        goToTab("Remind me")
         app.buttons["Voice"].tap()
         sleep(1)
         snap("v1-voice-mode")
@@ -240,7 +240,7 @@ final class WaqtUITests: XCTestCase {
         }
 
         // Capture screen with live parse chips visible.
-        goToTab("Capture")
+        goToTab("Remind me")
         let field = app.textFields["captureField"].exists
             ? app.textFields["captureField"] : app.textViews["captureField"]
         field.tap()
@@ -483,7 +483,7 @@ final class WaqtUITests: XCTestCase {
             capture(text)
         }
 
-        goToTab("Capture")
+        goToTab("Remind me")
         let field = app.textFields["captureField"].exists
             ? app.textFields["captureField"] : app.textViews["captureField"]
         field.tap()

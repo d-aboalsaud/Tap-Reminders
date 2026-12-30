@@ -36,6 +36,9 @@ final class GeofenceManager: NSObject, CLLocationManagerDelegate, ObservableObje
         VisitStore.shared.record(visit)
     }
 
+    /// The last position iOS gave, maybe old or rough. Good enough to open a map on.
+    var lastKnownLocation: CLLocation? { manager.location }
+
     func requestPermissions() {
         switch manager.authorizationStatus {
         case .notDetermined:

@@ -46,12 +46,10 @@ struct PlacePickerScreen: View {
     @State private var emoji: String?
     @State private var showEmojis = false
 
-    @State private var camera: MapCameraPosition = .userLocation(
-        fallback: .region(MKCoordinateRegion(
-            center: Self.fallbackCenter,
-            span: MKCoordinateSpan(latitudeDelta: 0.05, longitudeDelta: 0.05)
-        ))
-    )
+    /// Without a position, iOS shows the saved places, or the user's country.
+    @State private var camera: MapCameraPosition = .userLocation(fallback: .automatic)
+    /// Where iOS last knew the phone to be when the map opened.
+    @State private var openedAt: CLLocation?
     @State private var visibleRegion: MKCoordinateRegion?
     /// Last known position, for the distances in the results.
     @State private var here: CLLocation?
@@ -62,8 +60,6 @@ struct PlacePickerScreen: View {
     @FocusState private var focus: Field?
     private enum Field { case search, name }
 
-    /// Shown only while the position isn't known.
-    private static let fallbackCenter = CLLocationCoordinate2D(latitude: 30.0444, longitude: 31.2357)
     private static let barHeight: CGFloat = 52
     private static let buttonHeight: CGFloat = 44
 
@@ -79,6 +75,9 @@ struct PlacePickerScreen: View {
         // following the user, and it would ignore the move to a saved place.
         if let start {
             _camera = State(initialValue: Self.position(around: start.coordinate, radius: start.radius))
+        } else if let known = GeofenceManager.shared.lastKnownLocation {
+            _camera = State(initialValue: Self.position(around: known))
+            _openedAt = State(initialValue: known)
         }
     }
 
@@ -558,21 +557,20 @@ struct PlacePickerScreen: View {
         drop(at: location.coordinate, reach: 40)
     }
 
-    /// The map opens on its fallback city if iOS doesn't know the position yet,
-    /// and stays there. Move it once the position is known, unless it's in use.
+    /// Moves the map to the phone when it opened without knowing where that is,
+    /// or on an old position far away. Not once the map is in use.
     private func showWhereIAm() async {
         guard start == nil, pin == nil else { return }
-        guard let found = await PlaceSearch.currentLocation(), !Task.isCancelled else { return }
+        guard let found = await PlaceSearch.currentLocation(accuracy: 20_000), !Task.isCancelled else { return }
         guard pin == nil, results.isEmpty, !isSearching else { return }
-        // Only if the map still shows the fallback: anywhere else, it found the
-        // user by itself or they dragged it. (`positionedByUser` can't tell; it
-        // turns true without a touch.)
         if let center = visibleRegion?.center {
             let shown = CLLocation(latitude: center.latitude, longitude: center.longitude)
-            let fallback = CLLocation(latitude: Self.fallbackCenter.latitude, longitude: Self.fallbackCenter.longitude)
-            guard shown.distance(from: fallback) < 300 else { return }
+            let far = max(1000, found.horizontalAccuracy)
+            // Already there, or dragged away from the right place.
+            if shown.distance(from: found) < far { return }
+            if let openedAt, openedAt.distance(from: found) < far { return }
         }
-        moveCamera(to: found.coordinate, animated: false)
+        camera = Self.position(around: found)
     }
 
     private func place(at coordinate: CLLocationCoordinate2D, name found: String?, address: String?) {
@@ -582,6 +580,11 @@ struct PlacePickerScreen: View {
             name = found ?? ""
             nameFromMap = found
         }
+    }
+
+    /// A rough position shows a wider area.
+    private static func position(around location: CLLocation) -> MapCameraPosition {
+        position(around: location.coordinate, radius: min(max(location.horizontalAccuracy, 150), 5000))
     }
 
     private static func position(around coordinate: CLLocationCoordinate2D, radius: Double) -> MapCameraPosition {

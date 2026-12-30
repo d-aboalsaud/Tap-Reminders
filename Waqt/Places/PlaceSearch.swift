@@ -78,14 +78,15 @@ final class PlaceSearch: NSObject, ObservableObject, MKLocalSearchCompleterDeleg
     }
 
     /// Where the phone is now, or nil when iOS can't say well enough within a
-    /// few seconds. A rough or old position would save the wrong spot.
-    static func currentLocation() async -> CLLocation? {
+    /// few seconds. A rough or old position would save the wrong spot; `accuracy`
+    /// can be looser when it only moves the map.
+    static func currentLocation(accuracy: Double = 100) async -> CLLocation? {
         await withTaskGroup(of: CLLocation?.self) { group in
             group.addTask {
                 do {
                     for try await update in CLLocationUpdate.liveUpdates() {
                         if let here = update.location,
-                           (0...100).contains(here.horizontalAccuracy),
+                           (0...accuracy).contains(here.horizontalAccuracy),
                            here.timestamp.timeIntervalSinceNow > -60 { return here }
                     }
                 } catch {}

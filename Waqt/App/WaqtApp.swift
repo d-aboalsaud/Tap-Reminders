@@ -91,6 +91,7 @@ struct WaqtApp: App {
 
 struct RootView: View {
     @EnvironmentObject private var router: AppRouter
+    @ObservedObject private var welcome = WelcomeState.shared
     @AppStorage("appearanceMode") private var appearanceModeRaw = AppearanceMode.system.rawValue
 
     var body: some View {
@@ -108,6 +109,14 @@ struct RootView: View {
                 .tabItem { Label("Places", systemImage: "mappin.and.ellipse") }
                 .tag(3)
         }
+        .overlay {
+            if welcome.isShowing {
+                WelcomeView(welcome: welcome).transition(.opacity)
+            }
+        }
+        // Opened by a notification or the Action Button: go straight there.
+        .onReceive(router.$selectedTab) { if $0 != 0 { welcome.isShowing = false } }
+        .onReceive(router.$captureStart) { if $0 != nil { welcome.isShowing = false } }
         .fontDesign(.rounded)
         .preferredColorScheme(
             (AppearanceMode(rawValue: appearanceModeRaw) ?? .system).colorScheme

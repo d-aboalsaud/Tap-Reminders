@@ -85,14 +85,17 @@ enum CaptureParser {
             text.removeSubrange(range)
         }
 
+        // "call dad at 7 with an alarm", "… and make it an alarm", "gym at 7 alarm"
+        let askedForAlarm = removeAlarmRequest(from: &text)
+
         // Only at the start, so "fix the alarm at 5pm" stays a normal reminder.
-        let wantsAlarm = text.range(
-            of: #"^((set|create|make|add|put)\s+)?((an|a|the|my)\s+)?alarm\b|^wake me\b"#,
+        let wantsAlarm = askedForAlarm || text.range(
+            of: #"^((set|create|make|add|put)\s+)?((an|a|the|my|this)\s+)?alarm\b|^wake me\b"#,
             options: [.regularExpression, .caseInsensitive]
         ) != nil
         // "set an alarm for the gym" → "alarm for the gym"
         if let range = text.range(
-            of: #"^(set|create|make|add|put)\s+((an|a|the|my)\s+)?(?=alarm\b)"#,
+            of: #"^(set|create|make|add|put)\s+((an|a|the|my|this)\s+)?(?=alarm\b)"#,
             options: [.regularExpression, .caseInsensitive]
         ) {
             text.removeSubrange(range)
@@ -197,6 +200,45 @@ enum CaptureParser {
             wantsAlarm: wantsAlarm,
             missingPlace: repeatRule == .none && locationMatch == nil ? matchMissingPlace(in: text) : nil
         )
+    }
+
+    // MARK: - Alarm wording
+
+    /// Takes words that only ask for an alarm out of the reminder. An alarm that
+    /// is the subject ("turn off the 6am alarm") must stay a normal reminder.
+    private static func removeAlarmRequest(from text: inout String) -> Bool {
+        let options: String.CompareOptions = [.regularExpression, .caseInsensitive]
+        let refused = #"\b(don['’]?t|do not|never)\s+(make|set|put)\b|\b(without|not|no)\s+(as\s+)?(an\s+|the\s+)?alarm\b"#
+        guard text.range(of: refused, options: options) == nil else { return false }
+
+        let patterns = [
+            // "make it an alarm"
+            #"[\s,]*\b(and\s+|then\s+)?(please\s+)?(?!(set|put)\s+(this|that)\s+alarm)(make|set|put)\s+(it|this|that)\s+(as\s+|to\s+be\s+)?(an\s+)?alarm\b"#,
+            // "with an alarm", but not "buy a clock with an alarm"
+            #"(?<!\bclock)(?<!\bwatch)(?<!\bradio)(?<!\bphone)(?<!\bsystem)(?<!\bcar)(?:^|\s+)(with|as)\s+(an\s+)?alarm\b(?=[\s.,!]*$|,|\s+(at|on|in|to|for|when|every|next|today|tonight|tomorrow)\b)"#,
+        ]
+        for pattern in patterns {
+            guard let range = text.range(of: pattern, options: options) else { continue }
+            let isFirst = range.lowerBound == text.startIndex
+            var rest = text.replacingCharacters(in: range, with: "")
+                .trimmingCharacters(in: CharacterSet(charactersIn: " ,.!"))
+            // "make it an alarm to call dad"
+            if isFirst, let word = rest.range(of: #"^(to|for)\s+"#, options: options) { rest.removeSubrange(word) }
+            // Nothing else was said: keep the words.
+            if !rest.isEmpty { text = rest }
+            return true
+        }
+
+        // "gym at 7 alarm", but not "cancel my 7am alarm"
+        let aboutAnAlarm = #"^(turn|switch|cancel|delete|remove|stop|check|fix|change|silence)\b"#
+        let afterTime = #"(?<!\bthe\s)(?<!\bmy\s)(?<!\ba\s)(?<!\ban\s)(?<!\bthis\s)(?<![\d:.])\d{1,2}([:.]\d{2})?\s*([ap]\.?m\.?|o['’]?clock)?\s+alarm[.!]*$"#
+        if text.range(of: aboutAnAlarm, options: options) == nil,
+           text.range(of: afterTime, options: options) != nil,
+           let word = text.range(of: #"\s+alarm[.!]*$"#, options: options) {
+            text.removeSubrange(word)
+            return true
+        }
+        return false
     }
 
     // MARK: - Recurrence matching

@@ -269,7 +269,7 @@ struct PlacePickerScreen: View {
             .shadow(color: .black.opacity(0.18), radius: 8, y: 2)
     }
 
-    /// Around the middle of the map, nearest first.
+    /// Around the middle of the map.
     private func findNearby(_ kind: String) {
         var region = visibleRegion
         // Zoomed far out, "nearby" would mean the whole country.
@@ -281,16 +281,18 @@ struct PlacePickerScreen: View {
         fillIn(kind)
         run(kind) {
             let found = await PlaceSearch.places(matching: kind, near: region)
-            return Self.nearestFirst(found, to: region?.center)
+            return nearestFirst(found, orFrom: region?.center)
         }
     }
 
-    private static func nearestFirst(_ found: [MKMapItem], to center: CLLocationCoordinate2D?) -> [MKMapItem] {
-        guard let center else { return found }
-        let middle = CLLocation(latitude: center.latitude, longitude: center.longitude)
+    /// By the distance shown in the list, which is from the phone; from the
+    /// middle of the map when that isn't known.
+    private func nearestFirst(_ found: [MKMapItem], orFrom center: CLLocationCoordinate2D?) -> [MKMapItem] {
+        guard let start = here ?? center.map({ CLLocation(latitude: $0.latitude, longitude: $0.longitude) })
+        else { return found }
         func distance(_ item: MKMapItem) -> Double {
             let c = item.placemark.coordinate
-            return middle.distance(from: CLLocation(latitude: c.latitude, longitude: c.longitude))
+            return start.distance(from: CLLocation(latitude: c.latitude, longitude: c.longitude))
         }
         return found.sorted { distance($0) < distance($1) }
     }
@@ -324,7 +326,7 @@ struct PlacePickerScreen: View {
                 return abs(c.latitude - region.center.latitude) <= region.span.latitudeDelta * 0.55
                     && abs(c.longitude - region.center.longitude) <= region.span.longitudeDelta * 0.55
             }
-            return Self.nearestFirst(found, to: region.center)
+            return nearestFirst(found, orFrom: region.center)
         }
     }
 
@@ -617,10 +619,7 @@ struct PlacePickerScreen: View {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(spacing: 12) {
                         if nameRequired { emojiButton }
-                        TextField("Home, Work, Gym…", text: $name)
-                            .font(.title3.weight(.semibold))
-                            .focused($focus, equals: .name)
-                            .submitLabel(.done)
+                        nameField
                     }
                     if let address {
                         Text(address)
@@ -650,6 +649,36 @@ struct PlacePickerScreen: View {
     }
 
     private var shownEmoji: String { emoji ?? SavedPlace.suggestedEmoji(for: name) }
+
+    /// Boxed and with a clear button: a name filled in by the map or a
+    /// suggestion otherwise looks like a title that can't be changed.
+    private var nameField: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Name").font(.caption).foregroundStyle(Color.secondary)
+            HStack(spacing: 0) {
+                TextField("Home, Work, Gym…", text: $name)
+                    .font(.title3.weight(.semibold))
+                    .focused($focus, equals: .name)
+                    .submitLabel(.done)
+                    .frame(minHeight: 44)
+                if !name.isEmpty {
+                    Button {
+                        name = ""
+                        focus = .name
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundStyle(Color.secondary)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Clear name")
+                }
+            }
+            .padding(.leading, 12)
+            .background(Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 12))
+        }
+    }
 
     private func spokenName(_ icon: String) -> String {
         icon == SavedPlace.dumbbell ? "Dumbbell" : icon

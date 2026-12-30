@@ -16,7 +16,7 @@ struct CaptureView: View {
     @AppStorage("appearanceMode") private var appearanceModeRaw = AppearanceMode.system.rawValue
     @StateObject private var voice = VoiceCaptureController()
     @State private var text = ""
-    @State private var isAlarm = false
+    @State private var alarmChoice: Bool?
     /// What was typed, so Cancel can put it back to be fixed.
     @State private var lastTyped = ""
     /// The reminder just saved should ring; its page asks for permission.
@@ -57,7 +57,7 @@ struct CaptureView: View {
         let trimmed = currentInput.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
         var parsed = CaptureParser.parse(trimmed, savedPlaces: savedPlaces)
-        if isAlarm { parsed.wantsAlarm = true }
+        if let alarmChoice { parsed.wantsAlarm = alarmChoice }
         return parsed
     }
 
@@ -148,6 +148,7 @@ struct CaptureView: View {
         VStack(spacing: textFocused ? 12 : 24) {
             HStack {
                 WaqtLogo(size: 40, textColor: .tapIndigo, pinColor: .tapBlue)
+                    .welcomeTarget()
                 Spacer()
             }
 
@@ -163,7 +164,7 @@ struct CaptureView: View {
             // stack on every keystroke breaks TextField text rendering.
             liveChips
                 .animation(.snappy(duration: 0.25), value: currentInput)
-                .animation(.snappy(duration: 0.25), value: isAlarm)
+                .animation(.snappy(duration: 0.25), value: alarmChoice)
 
             Spacer(minLength: 0)
         }
@@ -295,7 +296,15 @@ struct CaptureView: View {
             }
             .buttonStyle(.plain)
 
-            if AlarmScheduler.isSupported { alarmToggle }
+            // No text box to put it in here.
+            if AlarmScheduler.isSupported {
+                alarmButton {
+                    Label("Alarm", systemImage: isAlarmOn ? "alarm.fill" : "alarm")
+                        .font(.subheadline.weight(.medium))
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+            }
         }
         .onAppear {
             voice.onAutoStop = { transcript in
@@ -332,29 +341,40 @@ struct CaptureView: View {
 
     private var textUI: some View {
         VStack(spacing: 16) {
-            TextField(Self.hints[hintIndex], text: typedText)
-                .onReceive(hintTimer) { _ in
-                    // Swapping the placeholder while the field is focused can
-                    // drop keyboard focus — only cycle while idle.
-                    guard text.isEmpty, !textFocused else { return }
-                    hintIndex = (hintIndex + 1) % Self.hints.count
-                }
-                .font(.title3)
-                .textFieldStyle(.plain)
-                .accessibilityIdentifier("captureField")
-                .focused($textFocused)
-                .submitLabel(.done)
-                .onSubmit {
-                    if text.trimmingCharacters(in: .whitespaces).isEmpty {
-                        textFocused = false
-                    } else {
-                        commit(wordsToSave, spoken: false)
+            HStack(spacing: 0) {
+                TextField(Self.hints[hintIndex], text: typedText)
+                    .onReceive(hintTimer) { _ in
+                        // Swapping the placeholder while the field is focused can
+                        // drop keyboard focus — only cycle while idle.
+                        guard text.isEmpty, !textFocused else { return }
+                        hintIndex = (hintIndex + 1) % Self.hints.count
                     }
+                    .font(.title3)
+                    .textFieldStyle(.plain)
+                    .accessibilityIdentifier("captureField")
+                    .focused($textFocused)
+                    .submitLabel(.done)
+                    .onSubmit {
+                        if text.trimmingCharacters(in: .whitespaces).isEmpty {
+                            textFocused = false
+                        } else {
+                            commit(wordsToSave, spoken: false)
+                        }
+                    }
+                    .padding(.vertical)
+                    .padding(.leading)
+                    .padding(.trailing, AlarmScheduler.isSupported ? 4 : 16)
+                if AlarmScheduler.isSupported {
+                    alarmButton {
+                        Image(systemName: isAlarmOn ? "alarm.fill" : "alarm")
+                            .font(.title3)
+                            .frame(width: 48, height: 48)
+                            .contentShape(Rectangle())
+                    }
+                    .padding(.trailing, 4)
                 }
-                .padding()
-                .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 14))
-
-            if AlarmScheduler.isSupported { alarmToggle }
+            }
+            .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 14))
 
             Button {
                 commit(wordsToSave, spoken: false)
@@ -380,6 +400,10 @@ struct CaptureView: View {
             // Only then: coming from Voice, the keyboard should open at once.
             if !hasSettled {
                 try? await Task.sleep(for: .milliseconds(350))
+                // The keyboard would cover the welcome's landing.
+                while WelcomeState.shared.isShowing, !Task.isCancelled {
+                    try? await Task.sleep(for: .milliseconds(50))
+                }
                 guard !Task.isCancelled else { return }
                 hasSettled = true
             }
@@ -387,22 +411,20 @@ struct CaptureView: View {
         }
     }
 
-    private var alarmToggle: some View {
+    /// The words can ask for an alarm; a tap wins over them, both ways.
+    private var isAlarmOn: Bool {
+        alarmChoice ?? livePreview?.wantsAlarm ?? false
+    }
+
+    private func alarmButton(@ViewBuilder label: () -> some View) -> some View {
         Button {
-            isAlarm.toggle()
+            alarmChoice = !isAlarmOn
             Haptics.tap()
         } label: {
-            Label("Alarm", systemImage: isAlarm ? "alarm.fill" : "alarm")
-                .font(.headline)
-                .foregroundStyle(isAlarm ? Color.tapBlue : Color.secondary)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
-                .background(
-                    isAlarm ? Color.tapBlue.opacity(0.15) : Color.secondary.opacity(0.08),
-                    in: Capsule()
-                )
+            label().foregroundStyle(isAlarmOn ? Color.tapBlue : Color.secondary)
         }
-        .accessibilityLabel(isAlarm ? "Alarm on" : "Alarm off")
+        .buttonStyle(.plain)
+        .accessibilityLabel(isAlarmOn ? "Alarm on" : "Alarm off")
     }
 
     private var bottomBar: some View {
@@ -449,7 +471,7 @@ struct CaptureView: View {
         guard !trimmed.isEmpty else { return }
 
         var parsed = CaptureParser.parse(trimmed, savedPlaces: savedPlaces)
-        if isAlarm { parsed.wantsAlarm = true }
+        if let alarmChoice { parsed.wantsAlarm = alarmChoice }
 
         let reminder = Reminder(
             content: parsed.content,
@@ -472,7 +494,7 @@ struct CaptureView: View {
 
         lastTyped = spoken ? "" : trimmed
         text = ""
-        isAlarm = false
+        alarmChoice = nil
         savedWithAlarm = parsed.wantsAlarm
         missingPlace = parsed.missingPlace.map { UnsavedPlace(place: $0, words: trimmed) }
         // Land on the reminder's page so the parse can be checked and fixed.

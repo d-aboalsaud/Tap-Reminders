@@ -199,6 +199,17 @@ final class Reminder {
         locationDueAt = nil
     }
 
+    /// Puts a done reminder back in Upcoming with the same words, place and
+    /// alarm. A time that has passed is removed, so a new one can be picked.
+    func reuse(now: Date = .now) {
+        isCompleted = false
+        resetLocationFired()
+        // A repeating reminder just carries on from its first date.
+        guard !recurs else { return }
+        timeFired = false
+        if let date = fireDate, date <= now { fireDate = nil }
+    }
+
     /// Alarms need a clock time or a place; with both, the second one rings.
     /// AlarmKit can't repeat monthly.
     var canUseAlarm: Bool {

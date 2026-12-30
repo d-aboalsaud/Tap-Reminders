@@ -43,8 +43,18 @@ struct ReminderListView: View {
                 if !done.isEmpty {
                     Section("Done") {
                         ForEach(done) { reminder in
-                            ReminderRow(reminder: reminder, onComplete: nil)
-                                .foregroundStyle(.secondary)
+                            NavigationLink(value: reminder.id) {
+                                ReminderRow(reminder: reminder, onComplete: nil)
+                                    .foregroundStyle(.secondary)
+                            }
+                            .swipeActions(edge: .leading, allowsFullSwipe: true) {
+                                Button {
+                                    remindAgain(reminder)
+                                } label: {
+                                    Label("Remind again", systemImage: "arrow.counterclockwise")
+                                }
+                                .tint(Color.tapBlue)
+                            }
                         }
                         .onDelete { deleteReminders(at: $0, from: done) }
                     }
@@ -71,6 +81,15 @@ struct ReminderListView: View {
         try? context.save()
         NotificationScheduler.updateBadgeNow(context: context)
         Haptics.success()
+    }
+
+    /// Opens its page too, to pick a new time.
+    private func remindAgain(_ reminder: Reminder) {
+        reminder.reuse()
+        RaceCoordinator.activate(reminder, geofence: geofence)
+        try? context.save()
+        NotificationScheduler.updateBadgeNow(context: context)
+        path.append(reminder.id)
     }
 
     private func deleteReminders(at offsets: IndexSet, from source: [Reminder]) {

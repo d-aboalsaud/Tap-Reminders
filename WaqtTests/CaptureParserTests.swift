@@ -238,6 +238,18 @@ final class CaptureParserTests: XCTestCase {
         XCTAssertNil(parse("look at 3 houses").fireDate)
     }
 
+    func testNumbersInWords() {
+        // Voice capture writes "two", not "2".
+        let test = parse("Test in two minutes")
+        XCTAssertEqual(test.fireDate, now.addingTimeInterval(2 * 60))
+        XCTAssertEqual(test.content, "Test")
+        XCTAssertEqual(parse("test in forty-five minutes").fireDate, now.addingTimeInterval(45 * 60))
+        XCTAssertEqual(parse("test in an hour and a half").fireDate, now.addingTimeInterval(90 * 60))
+        XCTAssertEqual(parse("drink water every two hours").intervalMinutes, 120)
+        assertTime(parse("stretch at seven").fireDate, daysFromToday: 0, hour: 19)
+        XCTAssertNil(parse("look at two houses").fireDate)
+    }
+
     func testUnsavedPlaceIsNoticed() {
         let parsed = CaptureParser.parse("call dad when I get home", savedPlaces: [], now: now)
         XCTAssertEqual(parsed.missingPlace?.name, "Home")

@@ -54,6 +54,7 @@ struct PlacePickerScreen: View {
     /// Last known position, for the distances in the results.
     @State private var here: CLLocation?
     @State private var mapHeight: CGFloat = 700
+    @State private var cardHeight: CGFloat = 0
     /// Bumped on every pick or search, so a slow answer to an old one is ignored.
     @State private var request = 0
 
@@ -84,6 +85,16 @@ struct PlacePickerScreen: View {
     var body: some View {
         ZStack(alignment: .top) {
             map
+            if showsCard {
+                // Beside the map, not inside it: only the card moves up with the keyboard.
+                bottomCard
+                    .background(GeometryReader { card in
+                        Color.clear.onChange(of: card.size.height, initial: true) { _, height in
+                            if focus != .name { cardHeight = height }
+                        }
+                    })
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+            }
             VStack(spacing: 8) {
                 searchBar
                 if focus != .name { searchPanel }
@@ -96,15 +107,6 @@ struct PlacePickerScreen: View {
         .onAppear(perform: loadStart)
         .task { await showWhereIAm() }
         .sheet(isPresented: $showEmojis) { emojiGrid }
-        .onChange(of: focus) { old, new in
-            // The keyboard leaves the map so little room that it zooms far out,
-            // and it stays there. Go back to the pin once the keyboard is gone.
-            guard old == .name, new == nil else { return }
-            Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(400))
-                if focus == nil, let pin { moveCamera(to: pin) }
-            }
-        }
         .onChange(of: query) { _, text in
             // Focus can still look active just after a pick; without this check
             // the pick would cancel its own search and seem to do nothing.
@@ -160,11 +162,13 @@ struct PlacePickerScreen: View {
             })
             // Keeps the location button and the pin clear of the search bar and buttons.
             .safeAreaPadding(.top, Self.barHeight + Self.buttonHeight + 20)
-            .safeAreaInset(edge: .bottom) {
-                if focus != .search && results.isEmpty { bottomCard }
-            }
+            .safeAreaPadding(.bottom, showsCard ? cardHeight : 0)
+            // Squeezed above the keyboard, the map would zoom far out.
+            .ignoresSafeArea(.keyboard, edges: .bottom)
         }
     }
+
+    private var showsCard: Bool { focus != .search && results.isEmpty }
 
     /// All saved places except the one being edited, which has its own pin.
     private var otherSavedPlaces: [SavedPlace] {

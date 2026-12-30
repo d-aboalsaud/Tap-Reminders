@@ -258,6 +258,10 @@ final class CaptureParserTests: XCTestCase {
         XCTAssertNil(CaptureParser.parse("buy milk", savedPlaces: [], now: now).missingPlace)
     }
 
+    func testOrBetweenTimeAndPlaceIsRemoved() {
+        XCTAssertEqual(parse("water plants in 20 minutes or when I get to Work").content, "water plants")
+    }
+
     func testAlarmWords() {
         let gym = parse("set an alarm at 7am for gym")
         XCTAssertTrue(gym.wantsAlarm)

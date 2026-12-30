@@ -97,6 +97,15 @@ struct PlacePickerScreen: View {
         .onAppear(perform: loadStart)
         .task { await showWhereIAm() }
         .sheet(isPresented: $showEmojis) { emojiGrid }
+        .onChange(of: focus) { old, new in
+            // The keyboard leaves the map so little room that it zooms far out,
+            // and it stays there. Go back to the pin once the keyboard is gone.
+            guard old == .name, new == nil else { return }
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(400))
+                if focus == nil, let pin { moveCamera(to: pin) }
+            }
+        }
         .onChange(of: query) { _, text in
             // Focus can still look active just after a pick; without this check
             // the pick would cancel its own search and seem to do nothing.

@@ -717,7 +717,7 @@ enum CaptureParser {
         var s = raw.replacingOccurrences(of: " {2,}", with: " ", options: .regularExpression)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         // Strip dangling connectors left after removing the condition phrase.
-        let danglers = ["at", "on", "by", "when", "when i", "to", "and", ",", "every"]
+        let danglers = ["at", "on", "by", "when", "when i", "to", "and", "or", ",", "every"]
         var changed = true
         while changed {
             changed = false

@@ -238,7 +238,11 @@ struct ReminderDetailView: View {
 
     private var timeSection: some View {
         Section("Time") {
-            if reminder.hasTimeCondition {
+            if let passed = passedTime {
+                // The date picker can't show a time that has passed.
+                LabeledContent("Was set for", value: passed.formatted(date: .abbreviated, time: .shortened))
+                newTimeButtons
+            } else if reminder.hasTimeCondition {
                 DatePicker(
                     "Remind me at",
                     selection: fireDateBinding,
@@ -259,17 +263,29 @@ struct ReminderDetailView: View {
                     persist()
                 }
             } else {
-                HStack(spacing: 8) {
-                    quickTimeButton("In 1 hour", date: .now.addingTimeInterval(3600))
-                    quickTimeButton("Tonight", date: tonight)
-                    quickTimeButton("Tomorrow 9 AM", date: tomorrowMorning)
-                }
-                Button {
-                    setFireDate(.now.addingTimeInterval(3600))
-                } label: {
-                    Label("Pick date & time", systemImage: "calendar.badge.clock")
-                }
+                newTimeButtons
             }
+        }
+    }
+
+    /// The old time of a done, one-time reminder.
+    private var passedTime: Date? {
+        guard reminder.isResolved, !reminder.isRepeating,
+              let date = reminder.fireDate, date <= .now else { return nil }
+        return date
+    }
+
+    @ViewBuilder
+    private var newTimeButtons: some View {
+        HStack(spacing: 8) {
+            quickTimeButton("In 1 hour", date: .now.addingTimeInterval(3600))
+            quickTimeButton("Tonight", date: tonight)
+            quickTimeButton("Tomorrow 9 AM", date: tomorrowMorning)
+        }
+        Button {
+            setFireDate(.now.addingTimeInterval(3600))
+        } label: {
+            Label("Pick date & time", systemImage: "calendar.badge.clock")
         }
     }
 

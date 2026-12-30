@@ -59,7 +59,7 @@ No account or sign-in is needed.
 New in 1.1.0:
 - Alarms (AlarmKit, iOS 26 or later): on the Capture tab type "stretch in 2 minutes", tap the alarm icon inside the text box (it turns blue), then Save. Allow alarms when asked, tap Done and lock the iPhone. It rings after 2 minutes.
 - Place search: Places tab, tap +, then search or tap "Find nearby".
-- Suggested places are off by default. If turned on in the Places tab, the app uses visit monitoring to notice places where the user stayed for 3 hours or more. That list is kept only on the device and is erased when turned off.
+- Suggested places are off by default. If turned on in the Places tab, the app uses visit monitoring to notice places where the user stayed for 3 hours or more. That list, and the current stay, are kept only on the device and are erased when turned off.
 
 Location reminders use region monitoring, which needs "Always" location access so a reminder can fire when the app is closed. We have no server and collect nothing. Place searches, and the position of a picked spot when its name is looked up, go to Apple Maps.
 
@@ -73,7 +73,7 @@ Seven new ones, in this order: capture with Alarm on, alarm ringing, map with pl
 - Location tracking: there is none. iOS tells the app when a chosen place is reached or left. Suggested places are optional, off by default, and stay on the device.
 - Alarms: rung by Apple's AlarmKit, only for reminders where the user turned Alarm on. iOS asks for permission the first time.
 - Calendar: read only, to show events next to reminders. Nothing is changed or sent.
-- Microphone and speech: only while the user speaks a reminder. Audio is not stored.
+- Microphone and speech: only while the user speaks a reminder. Waqt does not store audio. Apple's speech recognition may use Apple's servers.
 - Encryption: none beyond what iOS provides (already answered in the app).
 - Ads, tracking, accounts, purchases: none.
 

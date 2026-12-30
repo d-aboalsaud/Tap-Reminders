@@ -104,7 +104,7 @@ final class VoiceCaptureController: NSObject, ObservableObject {
                         // Never die silently: if recognition failed before anything
                         // was transcribed, tell the user what's going on.
                         if self.transcript.isEmpty && self.isRecording {
-                            self.errorMessage = "Speech recognition isn't responding. On the Simulator voice usually doesn't work — try a real iPhone, or use Text mode. (\((error as NSError).code))"
+                            self.errorMessage = "Couldn't hear that. Try again, or use Text. (\((error as NSError).code))"
                         }
                         self.stopEngineOnly()
                     } else if result?.isFinal ?? false {

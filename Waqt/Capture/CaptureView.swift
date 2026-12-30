@@ -17,8 +17,8 @@ struct CaptureView: View {
     @StateObject private var voice = VoiceCaptureController()
     @State private var text = ""
     @State private var alarmChoice: Bool?
-    /// Says what the clock in the text box does, for a moment after each tap.
-    @State private var alarmHint: String?
+    /// Says what the clock in the text box is, for a moment after it's turned on.
+    @State private var showsAlarmWord = false
     /// What was typed, so Cancel can put it back to be fixed.
     @State private var lastTyped = ""
     /// The reminder just saved should ring; its page asks for permission.
@@ -369,8 +369,8 @@ struct CaptureView: View {
                 if AlarmScheduler.isSupported {
                     alarmButton {
                         HStack(spacing: 6) {
-                            if let alarmHint {
-                                Text(alarmHint)
+                            if showsAlarmWord {
+                                Text("Alarm")
                                     .font(.subheadline.weight(.semibold))
                                     .fixedSize()
                                     .transition(.opacity)
@@ -382,11 +382,11 @@ struct CaptureView: View {
                         .contentShape(Rectangle())
                     }
                     .padding(.trailing, 4)
-                    .task(id: alarmHint) {
-                        guard alarmHint != nil else { return }
+                    .task(id: showsAlarmWord) {
+                        guard showsAlarmWord else { return }
                         try? await Task.sleep(for: .seconds(2))
                         guard !Task.isCancelled else { return }
-                        withAnimation(.snappy(duration: 0.25)) { alarmHint = nil }
+                        withAnimation(.snappy(duration: 0.25)) { showsAlarmWord = false }
                     }
                 }
             }
@@ -436,7 +436,7 @@ struct CaptureView: View {
         Button {
             let on = !isAlarmOn
             alarmChoice = on
-            withAnimation(.snappy(duration: 0.25)) { alarmHint = on ? "Alarm on" : "Alarm off" }
+            withAnimation(.snappy(duration: 0.25)) { showsAlarmWord = on }
             Haptics.tap()
         } label: {
             label().foregroundStyle(isAlarmOn ? Color.tapBlue : Color.secondary)
@@ -513,7 +513,7 @@ struct CaptureView: View {
         lastTyped = spoken ? "" : trimmed
         text = ""
         alarmChoice = nil
-        alarmHint = nil
+        showsAlarmWord = false
         savedWithAlarm = parsed.wantsAlarm
         missingPlace = parsed.missingPlace.map { UnsavedPlace(place: $0, words: trimmed) }
         // Land on the reminder's page so the parse can be checked and fixed.

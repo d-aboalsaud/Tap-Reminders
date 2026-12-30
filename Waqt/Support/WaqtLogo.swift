@@ -7,6 +7,8 @@ struct WaqtLogo: View {
     var size: CGFloat = 40
     var textColor: Color
     var pinColor: Color
+    /// The welcome shows the pin before the letters.
+    var textOpacity: Double = 1
 
     /// Pin head radius, tuned to the rounded heavy x-height.
     private var radius: CGFloat { size * 0.32 }
@@ -15,6 +17,7 @@ struct WaqtLogo: View {
         HStack(alignment: .firstTextBaseline, spacing: size * 0.03) {
             Text("wa")
                 .foregroundStyle(textColor)
+                .opacity(textOpacity)
             WaqtPin()
                 // Even-odd so the hole shows whatever is behind the logo.
                 .fill(pinColor, style: FillStyle(eoFill: true))
@@ -23,13 +26,23 @@ struct WaqtLogo: View {
                 .rotationEffect(.degrees(-WaqtPin.tilt), anchor: UnitPoint(x: 0.5, y: 1 / WaqtPin.heightRatio))
                 .frame(width: radius * 2, height: radius * WaqtPin.heightRatio)
                 // Head bottom sits just on the baseline; the point hangs below it.
+                .anchorPreference(key: WaqtPinBounds.self, value: .bounds) { $0 }
                 .alignmentGuide(.firstTextBaseline) { _ in radius * 2.07 }
             Text("t")
                 .foregroundStyle(textColor)
+                .opacity(textOpacity)
         }
         .font(.system(size: size, weight: .heavy, design: .rounded))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Waqt")
+    }
+}
+
+/// Where the pin is inside the logo.
+struct WaqtPinBounds: PreferenceKey {
+    static let defaultValue: Anchor<CGRect>? = nil
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+        value = value ?? nextValue()
     }
 }
 

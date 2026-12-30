@@ -148,6 +148,7 @@ struct CaptureView: View {
         VStack(spacing: textFocused ? 12 : 24) {
             HStack {
                 WaqtLogo(size: 40, textColor: .tapIndigo, pinColor: .tapBlue)
+                    .welcomeTarget()
                 Spacer()
             }
 
@@ -380,6 +381,10 @@ struct CaptureView: View {
             // Only then: coming from Voice, the keyboard should open at once.
             if !hasSettled {
                 try? await Task.sleep(for: .milliseconds(350))
+                // The keyboard would cover the welcome's landing.
+                while WelcomeState.shared.isShowing, !Task.isCancelled {
+                    try? await Task.sleep(for: .milliseconds(50))
+                }
                 guard !Task.isCancelled else { return }
                 hasSettled = true
             }

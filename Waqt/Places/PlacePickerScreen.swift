@@ -85,19 +85,25 @@ struct PlacePickerScreen: View {
     var body: some View {
         ZStack(alignment: .top) {
             map
-            if showsCard {
-                // Beside the map, not inside it: only the card moves up with the keyboard.
-                bottomCard
-                    .background(GeometryReader { card in
-                        Color.clear.onChange(of: card.size.height, initial: true) { _, height in
-                            if focus != .name { cardHeight = height }
-                        }
-                    })
-                    .frame(maxHeight: .infinity, alignment: .bottom)
+            // Beside the map, not inside it: only the card moves up with the keyboard.
+            VStack(alignment: .trailing, spacing: 8) {
+                if focus == nil { whereIAmButton }
+                if showsCard {
+                    bottomCard
+                        .background(GeometryReader { card in
+                            Color.clear.onChange(of: card.size.height, initial: true) { _, height in
+                                if focus != .name { cardHeight = height }
+                            }
+                        })
+                }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
             VStack(spacing: 8) {
-                searchBar
-                if focus != .name { searchPanel }
+                // While naming a place, only the name and Save are left.
+                if focus != .name {
+                    searchBar
+                    searchPanel
+                }
                 if focus == nil && results.isEmpty && message == nil { mapButtons }
                 if canSearchArea { searchAreaButton }
             }
@@ -151,7 +157,6 @@ struct PlacePickerScreen: View {
             }
             .mapStyle(satellite ? .hybrid : .standard)
             .mapControls {
-                MapUserLocationButton()
                 MapCompass()
             }
             .onMapCameraChange { visibleRegion = $0.region }
@@ -160,7 +165,7 @@ struct PlacePickerScreen: View {
                 Color.clear
                     .onAppear { mapHeight = geometry.size.height }
             })
-            // Keeps the location button and the pin clear of the search bar and buttons.
+            // Keeps the compass and the pin clear of the search bar and buttons.
             .safeAreaPadding(.top, Self.barHeight + Self.buttonHeight + 20)
             .safeAreaPadding(.bottom, showsCard ? cardHeight : 0)
             // Squeezed above the keyboard, the map would zoom far out.
@@ -551,6 +556,37 @@ struct PlacePickerScreen: View {
         }
     }
 
+    /// Only goes to where the phone is. Apple's button also cycles through
+    /// following and turning the map.
+    private var whereIAmButton: some View {
+        Button(action: goToWhereIAm) {
+            Image(systemName: "location.fill")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(Color.tapBlue)
+                .frame(width: 48, height: 48)
+                .background(.regularMaterial, in: Circle())
+                .contentShape(Circle())
+                .shadow(color: .black.opacity(0.18), radius: 8, y: 2)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Show where I am")
+        .padding(.trailing, 12)
+        .padding(.bottom, showsCard ? 0 : 8)
+    }
+
+    private func goToWhereIAm() {
+        Task { @MainActor in
+            var found = GeofenceManager.shared.lastKnownLocation
+            if found == nil { found = await PlaceSearch.currentLocation(accuracy: 20_000) }
+            if let found {
+                withAnimation { camera = Self.position(around: found) }
+            } else if results.isEmpty {
+                lastSearch = nil
+                message = "Can't find where you are yet. Check that Waqt can use your location, then try again."
+            }
+        }
+    }
+
     private func useCurrentLocation() {
         guard let location = CLLocationManager().location else {
             lastSearch = nil
@@ -637,13 +673,15 @@ struct PlacePickerScreen: View {
                         if nameRequired { emojiButton }
                         nameField
                     }
-                    if let address {
-                        Text(address)
-                            .font(.footnote)
-                            .foregroundStyle(Color.secondary)
-                            .lineLimit(2)
+                    if focus != .name {
+                        if let address {
+                            Text(address)
+                                .font(.footnote)
+                                .foregroundStyle(Color.secondary)
+                                .lineLimit(2)
+                        }
+                        sizeControls
                     }
-                    sizeControls
                     Button(action: save) {
                         Text("Save")
                             .font(.headline)

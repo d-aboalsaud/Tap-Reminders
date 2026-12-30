@@ -35,6 +35,16 @@ struct ReminderDetailView: View {
 
     var body: some View {
         Form {
+            if reminder.isResolved {
+                Section {
+                    Button(action: remindAgain) {
+                        Label("Remind again", systemImage: "arrow.counterclockwise")
+                    }
+                } footer: {
+                    Text("This one is done. Use it again with the same words and place, and pick a new time.")
+                }
+            }
+
             Section("Reminder") {
                 TextField("What to remember", text: $reminder.content, axis: .vertical)
                 Toggle(isOn: $reminder.isUrgent) {
@@ -88,9 +98,12 @@ struct ReminderDetailView: View {
             }
 
             Section {
-                Button(reminder.isCompleted ? "Mark as not done" : "Mark as done") {
-                    reminder.isCompleted.toggle()
-                    persist()
+                if !reminder.isCompleted {
+                    Button("Mark as done") {
+                        reminder.isCompleted = true
+                        persist()
+                        NotificationScheduler.updateBadgeNow(context: context)
+                    }
                 }
                 Button("Delete reminder", role: .destructive) {
                     RaceCoordinator.deactivate(reminder, geofence: geofence)
@@ -104,7 +117,14 @@ struct ReminderDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .onDisappear {
             // Deleted from here or by Cancel: scheduling it again would still remind.
-            if !reminder.isDeleted && reminder.modelContext != nil { persist() }
+            guard !reminder.isDeleted, reminder.modelContext != nil else { return }
+            if reminder.isResolved {
+                // Only looked at: scheduling again would cancel a snooze still to come.
+                NotificationScheduler.cancelNags(reminderID: reminder.id)
+                try? context.save()
+            } else {
+                persist()
+            }
         }
         .onAppear(perform: startAlarm)
         .onChange(of: reminder.canUseAlarm) { _, _ in startAlarm() }
@@ -132,7 +152,11 @@ struct ReminderDetailView: View {
             )
         }
         .sheet(isPresented: $showLocationEditor) {
-            LocationConditionEditor(reminder: reminder) { persist() }
+            LocationConditionEditor(reminder: reminder) {
+                // A new place on a done reminder means it's wanted again.
+                if reminder.isCompleted { reminder.reuse() }
+                persist()
+            }
         }
     }
 
@@ -333,6 +357,8 @@ struct ReminderDetailView: View {
     }
 
     private func setFireDate(_ date: Date) {
+        // A new time on a done reminder means it's wanted again.
+        if reminder.isCompleted && date > .now { reminder.reuse() }
         reminder.fireDate = date
         reminder.timeFired = false
         persist()
@@ -477,6 +503,13 @@ struct ReminderDetailView: View {
         reminder.triggerType = nil
         reminder.locationDelayMinutes = nil
         reminder.resetLocationFired()
+    }
+
+    private func remindAgain() {
+        reminder.reuse()
+        persist()
+        NotificationScheduler.updateBadgeNow(context: context)
+        Haptics.tap()
     }
 
     private func persist() {

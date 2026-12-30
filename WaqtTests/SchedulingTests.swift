@@ -195,6 +195,33 @@ final class SchedulingTests: XCTestCase {
         XCTAssertTrue(half.intervalChipText?.hasPrefix("Every 30m") == true)
     }
 
+    func testDoneReminderCanBeUsedAgain() {
+        let place = SavedPlace(name: "Work", latitude: 0, longitude: 0)
+        context.insert(place)
+        let r = reminder(fireDate: .now.addingTimeInterval(-60), place: place)
+        r.timeFired = true
+        r.locationFired = true
+        r.usesAlarm = true
+        r.isCompleted = true
+        r.reuse()
+        XCTAssertFalse(r.isResolved)
+        XCTAssertNil(r.fireDate, "a passed time has to be picked again")
+        XCTAssertFalse(r.locationFired)
+        XCTAssertEqual(r.savedPlace?.name, "Work")
+        XCTAssertTrue(r.usesAlarm)
+
+        let early = reminder(fireDate: .now.addingTimeInterval(3600))
+        early.isCompleted = true
+        early.reuse()
+        XCTAssertNotNil(early.fireDate, "done early: its time is still to come")
+
+        let daily = reminder(fireDate: .now.addingTimeInterval(-60), repeatRule: .daily)
+        daily.isCompleted = true
+        daily.reuse()
+        XCTAssertNotNil(daily.fireDate)
+        XCTAssertFalse(daily.isResolved)
+    }
+
     func testPlaceEmojiGoesByTheNameUntilOneIsPicked() {
         let place = SavedPlace(name: "Home", latitude: 0, longitude: 0)
         XCTAssertEqual(place.icon, "🏠")

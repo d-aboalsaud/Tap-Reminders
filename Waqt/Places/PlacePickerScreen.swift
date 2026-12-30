@@ -32,6 +32,9 @@ struct PlacePickerScreen: View {
     @State private var results: [MKMapItem] = []
     @State private var message: String?
     @State private var isSearching = false
+    /// Words of the search on screen and the area it covered, for "Search this area".
+    @State private var lastSearch: String?
+    @State private var searchedRegion: MKCoordinateRegion?
 
     @State private var pin: CLLocationCoordinate2D?
     @State private var name = ""
@@ -86,6 +89,7 @@ struct PlacePickerScreen: View {
                 searchBar
                 if focus != .name { searchPanel }
                 if focus == nil && results.isEmpty && message == nil { mapButtons }
+                if canSearchArea { searchAreaButton }
             }
             .padding(.horizontal, 12)
             .padding(.top, 8)
@@ -100,6 +104,7 @@ struct PlacePickerScreen: View {
             filledIn = nil
             // Typing again starts a new search.
             request += 1
+            lastSearch = nil
             isSearching = false
             results = []
             message = nil
@@ -274,15 +279,52 @@ struct PlacePickerScreen: View {
             )
         }
         fillIn(kind)
-        run {
+        run(kind) {
             let found = await PlaceSearch.places(matching: kind, near: region)
-            guard let center = region?.center else { return found }
-            let middle = CLLocation(latitude: center.latitude, longitude: center.longitude)
-            func distance(_ item: MKMapItem) -> Double {
+            return Self.nearestFirst(found, to: region?.center)
+        }
+    }
+
+    private static func nearestFirst(_ found: [MKMapItem], to center: CLLocationCoordinate2D?) -> [MKMapItem] {
+        guard let center else { return found }
+        let middle = CLLocation(latitude: center.latitude, longitude: center.longitude)
+        func distance(_ item: MKMapItem) -> Double {
+            let c = item.placemark.coordinate
+            return middle.distance(from: CLLocation(latitude: c.latitude, longitude: c.longitude))
+        }
+        return found.sorted { distance($0) < distance($1) }
+    }
+
+    // MARK: - Search this area
+
+    /// A search is on screen and the map has moved away from where it looked.
+    private var canSearchArea: Bool {
+        guard lastSearch != nil, focus == nil, !isSearching, !results.isEmpty || message != nil,
+              let old = searchedRegion, let now = visibleRegion else { return false }
+        return abs(now.center.latitude - old.center.latitude) > now.span.latitudeDelta * 0.25
+            || abs(now.center.longitude - old.center.longitude) > now.span.longitudeDelta * 0.25
+            || now.span.latitudeDelta > old.span.latitudeDelta * 2.5
+    }
+
+    private var searchAreaButton: some View {
+        Button(action: searchArea) {
+            pill("Search this area", icon: "magnifyingglass")
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("searchAreaButton")
+    }
+
+    /// The same words again, only for the part of the map on screen.
+    private func searchArea() {
+        guard let text = lastSearch, let region = visibleRegion else { return }
+        run(text, inArea: region) {
+            // Apple Maps may answer with places outside the area it was given.
+            let found = await PlaceSearch.places(matching: text, near: region).filter { item in
                 let c = item.placemark.coordinate
-                return middle.distance(from: CLLocation(latitude: c.latitude, longitude: c.longitude))
+                return abs(c.latitude - region.center.latitude) <= region.span.latitudeDelta * 0.55
+                    && abs(c.longitude - region.center.longitude) <= region.span.longitudeDelta * 0.55
             }
-            return found.sorted { distance($0) < distance($1) }
+            return Self.nearestFirst(found, to: region.center)
         }
     }
 
@@ -376,6 +418,7 @@ struct PlacePickerScreen: View {
         query = ""
         results = []
         message = nil
+        lastSearch = nil
         search.suggest(for: "", near: nil)
         focus = .search
     }
@@ -383,7 +426,7 @@ struct PlacePickerScreen: View {
     private func choose(_ suggestion: MKLocalSearchCompletion) {
         focus = nil
         fillIn(suggestion.title)
-        run {
+        run(suggestion.title) {
             let found = await PlaceSearch.places(for: suggestion)
             // The exact place that was tapped goes straight to the pin.
             if let exact = PlaceSearch.exactMatch(for: suggestion, in: found) { return [exact] }
@@ -401,31 +444,61 @@ struct PlacePickerScreen: View {
         guard !text.isEmpty else { return }
         focus = nil
         let region = visibleRegion
-        run { await PlaceSearch.places(matching: text, near: region) }
+        run(text) { await PlaceSearch.places(matching: text, near: region) }
     }
 
     /// One match goes straight to the pin; several are listed and shown on the map.
-    private func run(_ find: @escaping () async -> [MKMapItem]) {
+    /// Searching an area keeps the map where it is, and the old list until the new one is in.
+    private func run(
+        _ text: String, inArea area: MKCoordinateRegion? = nil, _ find: @escaping () async -> [MKMapItem]
+    ) {
         request += 1
         let mine = request
         isSearching = true
-        results = []
-        message = nil
+        lastSearch = text
+        searchedRegion = area ?? visibleRegion
+        if area == nil {
+            results = []
+            message = nil
+        }
         here = CLLocationManager().location
         Task { @MainActor in
             let found = await find()
             guard mine == request else { return }
             isSearching = false
             if found.isEmpty {
-                message = "Nothing found. Try another name, or tap the map."
+                results = []
+                message = area == nil
+                    ? "Nothing found. Try another name, or tap the map."
+                    : "Nothing found here. Move the map or zoom out, then search again."
             } else if found.count == 1 {
                 pick(found[0])
             } else {
                 pin = nil
+                message = nil
                 results = found
-                withAnimation { camera = .automatic } // fits all the pins
+                if area == nil {
+                    let fit = Self.region(showing: found)
+                    searchedRegion = fit
+                    withAnimation { camera = .region(fit) }
+                }
             }
         }
+    }
+
+    /// Fits all the pins, with some room around them.
+    private static func region(showing items: [MKMapItem]) -> MKCoordinateRegion {
+        let latitudes = items.map(\.placemark.coordinate.latitude)
+        let longitudes = items.map(\.placemark.coordinate.longitude)
+        let south = latitudes.min() ?? 0, north = latitudes.max() ?? 0
+        let west = longitudes.min() ?? 0, east = longitudes.max() ?? 0
+        return MKCoordinateRegion(
+            center: CLLocationCoordinate2D(latitude: (south + north) / 2, longitude: (west + east) / 2),
+            span: MKCoordinateSpan(
+                latitudeDelta: min(max((north - south) * 1.4, 0.01), 170),
+                longitudeDelta: min(max((east - west) * 1.4, 0.01), 350)
+            )
+        )
     }
 
     // MARK: - Picking
@@ -434,6 +507,7 @@ struct PlacePickerScreen: View {
         request += 1
         results = []
         message = nil
+        lastSearch = nil
         fillIn(item.name ?? query)
         place(at: item.placemark.coordinate, name: item.name, address: item.placemark.title)
         moveCamera(to: item.placemark.coordinate)
@@ -444,6 +518,7 @@ struct PlacePickerScreen: View {
         let mine = request
         results = []
         message = nil
+        lastSearch = nil
         query = ""
         place(at: coordinate, name: nil, address: nil)
         // About a fingertip on the map, in meters.
@@ -464,6 +539,7 @@ struct PlacePickerScreen: View {
 
     private func useCurrentLocation() {
         guard let location = CLLocationManager().location else {
+            lastSearch = nil
             message = "Can't find where you are yet. Check that Waqt can use your location, then try again."
             return
         }

@@ -106,12 +106,8 @@ struct ReminderDetailView: View {
             // Deleted from here or by Cancel: scheduling it again would still remind.
             if !reminder.isDeleted && reminder.modelContext != nil { persist() }
         }
-        .onAppear {
-            guard startWithAlarm, !didStart else { return }
-            didStart = true
-            // Without a time there is nothing to ring yet; the row says so.
-            if AlarmScheduler.isSupported && reminder.canUseAlarm { alarmBinding.wrappedValue = true }
-        }
+        .onAppear(perform: startAlarm)
+        .onChange(of: reminder.canUseAlarm) { _, _ in startAlarm() }
         .alert("Allow alarms for Waqt", isPresented: $showAlarmDenied) {
             Button("Open Settings") {
                 // iOS asks only once; after a no, the switch is on Waqt's Settings page.
@@ -268,12 +264,24 @@ struct ReminderDetailView: View {
         }
     }
 
+    /// Alarm was asked for on the Capture screen. Without a time or place there
+    /// is nothing to ring yet, so it waits here until one is picked.
+    private func startAlarm() {
+        guard startWithAlarm, !didStart, AlarmScheduler.isSupported, reminder.canUseAlarm else { return }
+        didStart = true
+        alarmBinding.wrappedValue = true
+    }
+
     private var alarmProblem: String? {
         if !AlarmScheduler.isSupported {
             if #available(iOS 26.0, *) { return "Alarms aren't included in this build of Waqt." }
             return "Alarms need iOS 26 or later."
         }
-        if !reminder.hasTimeCondition && !reminder.hasLocationCondition { return "Pick a time or a place first." }
+        if !reminder.hasTimeCondition && !reminder.hasLocationCondition {
+            return startWithAlarm && !didStart
+                ? "Pick a time or a place, and the alarm turns on."
+                : "Pick a time or a place first."
+        }
         if reminder.repeatRule == .monthly { return "Alarms can't repeat every month." }
         return nil
     }

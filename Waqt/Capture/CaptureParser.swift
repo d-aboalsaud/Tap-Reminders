@@ -218,13 +218,13 @@ enum CaptureParser {
             }
         }
         // "every N hours/minutes" with an explicit number.
-        let pattern = #"every\s+(\d+)\s*(hours?|hrs?|h|minutes?|mins?|m)\b"#
+        let pattern = #"every\s+("# + amountPattern + #")\s*(hours?|hrs?|h|minutes?|mins?|m)\b"#
         guard let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive),
               let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
               let full = Range(match.range, in: text),
               let numRange = Range(match.range(at: 1), in: text),
               let unitRange = Range(match.range(at: 2), in: text),
-              let n = Int(text[numRange]), n >= 1
+              let n = amount(text[numRange]), n >= 1
         else { return nil }
         let isHours = text[unitRange].lowercased().hasPrefix("h")
         return (isHours ? n * 60 : n, full)
@@ -410,9 +410,26 @@ enum CaptureParser {
     }
 
     private static let numberWords = [
-        "a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
-        "eight": 8, "nine": 9, "ten": 10, "fifteen": 15, "twenty": 20, "thirty": 30,
+        "a": 1, "an": 1, "a couple of": 2, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
+        "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13,
+        "fourteen": 14, "fifteen": 15, "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19,
+        "twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "ninety": 90,
     ]
+
+    /// Digits, or a number in words ("two", "forty-five"), before a unit.
+    /// Voice capture often writes small numbers out.
+    private static let amountPattern: String = {
+        let words = numberWords.keys.sorted { $0.count > $1.count }.joined(separator: "|")
+        return #"\d{1,4}(?=\s*[a-z])|(?:(?:twenty|thirty|forty|fifty)[\s-](?:one|two|three|four|five|six|seven|eight|nine)|"#
+            + words + #")(?=\s)"#
+    }()
+
+    private static func amount(_ text: Substring) -> Int? {
+        let lowered = text.lowercased()
+        if let n = Int(lowered) ?? numberWords[lowered] { return n }
+        let parts = lowered.split { $0 == "-" || $0.isWhitespace }.compactMap { numberWords[String($0)] }
+        return parts.count == 2 ? parts[0] + parts[1] : nil
+    }
 
     /// "5 minutes after I arrive at Work", "half an hour after leaving Home".
     /// Only counts when it runs straight into the place phrase.
@@ -420,7 +437,7 @@ enum CaptureParser {
         in text: String,
         before place: Range<String.Index>
     ) -> (minutes: Int, range: Range<String.Index>)? {
-        let number = #"\d{1,3}|half an|"# + numberWords.keys.sorted { $0.count > $1.count }.joined(separator: "|")
+        let number = "half an|" + amountPattern
         let pattern = #"\b("# + number + #")\s*(minutes?|mins?|m|hours?|hrs?|h)\s+after\s+(?:i(?:['’]?m|\s+am)?\s+)?"#
         guard let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) else { return nil }
         for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
@@ -429,12 +446,11 @@ enum CaptureParser {
                   let unitRange = Range(match.range(at: 2), in: text),
                   range.lowerBound < place.lowerBound, range.upperBound >= place.lowerBound
             else { continue }
-            let amount = text[amountRange].lowercased()
             let isHours = text[unitRange].lowercased().hasPrefix("h")
             let minutes: Int
-            if amount == "half an" {
+            if text[amountRange].lowercased() == "half an" {
                 minutes = isHours ? 30 : 1
-            } else if let n = Int(amount) ?? numberWords[amount], n > 0 {
+            } else if let n = amount(text[amountRange]), n > 0 {
                 minutes = isHours ? n * 60 : n
             } else {
                 continue
@@ -499,7 +515,8 @@ enum CaptureParser {
         now: Date,
         excluding excludedRange: Range<String.Index>?
     ) -> (Date, Range<String.Index>)? {
-        let pattern = #"(?:\b(?:in|after)\s+)(a|an|half an|(\d+)(?:\s+and\s+a\s+half)?)\s*(minutes?|mins?|m\b|hours?|hrs?|h\b)"#
+        let pattern = #"\b(?:in|after)\s+(?:(half an)|("# + amountPattern + #")(\s+and\s+a\s+half)?)"#
+            + #"\s*(minutes?|mins?|m|hours?|hrs?|h)\b(\s+and\s+a\s+half\b)?"#
         guard let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) else { return nil }
         let nsRange = NSRange(text.startIndex..., in: text)
         guard let match = regex.firstMatch(in: text, options: [], range: nsRange),
@@ -507,22 +524,21 @@ enum CaptureParser {
         else { return nil }
         if let excluded = excludedRange, range.overlaps(excluded) { return nil }
 
-        let quantityText = Range(match.range(at: 1), in: text).map { text[$0].lowercased() } ?? "a"
-        let unitText = Range(match.range(at: 3), in: text).map { text[$0].lowercased() } ?? "minutes"
-        let isHours = unitText.hasPrefix("h")
+        func has(_ group: Int) -> Bool { match.range(at: group).location != NSNotFound }
+        guard let unitRange = Range(match.range(at: 4), in: text) else { return nil }
+        let isHours = text[unitRange].lowercased().hasPrefix("h")
 
-        var amount: Double
-        if quantityText == "a" || quantityText == "an" {
-            amount = 1
-        } else if quantityText == "half an" {
-            amount = 0.5
-        } else if let digits = Range(match.range(at: 2), in: text), let n = Double(text[digits]) {
-            amount = quantityText.contains("and a half") ? n + 0.5 : n
-        } else {
-            return nil
+        var quantity = 0.5 // "half an hour"
+        if !has(1) {
+            guard let amountRange = Range(match.range(at: 2), in: text), let n = amount(text[amountRange]) else {
+                return nil
+            }
+            quantity = Double(n)
+            // "1 and a half hours", "an hour and a half"
+            if has(3) || has(5) { quantity += 0.5 }
         }
 
-        let seconds = amount * (isHours ? 3600 : 60)
+        let seconds = quantity * (isHours ? 3600 : 60)
         return (now.addingTimeInterval(seconds), range)
     }
 
@@ -542,14 +558,15 @@ enum CaptureParser {
         // What may follow, so "look at 3 houses" isn't read as a time.
         let next = "on|today|tonight|tomorrow|every|everyday|daily|weekly|monthly|this|next|when|and|for|to|with"
             + "|monday|tuesday|wednesday|thursday|friday|saturday|sunday"
-        let pattern = #"\b(?:at|by|around)\s+(\d{1,2})(?::([0-5]\d))?(?:\s*o['’]?clock)?"#
+        let words = "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve"
+        let pattern = #"\b(?:at|by|around)\s+(\d{1,2}|"# + words + #")(?::([0-5]\d))?(?:\s*o['’]?clock)?"#
             + #"(\s+in\s+the\s+(?:morning|afternoon|evening)|\s+at\s+night)?"#
             + #"(?=\s*$|\s*[,;.!?](?:\s|$)|\s+(?:"# + next + #")\b)"#
         guard let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive),
               let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
               let range = Range(match.range, in: text),
               let hourRange = Range(match.range(at: 1), in: text),
-              let spoken = Int(text[hourRange]), (1...23).contains(spoken)
+              let spoken = amount(text[hourRange]), (1...23).contains(spoken)
         else { return nil }
         if let excludedRange, range.overlaps(excludedRange) { return nil }
         let minute = Range(match.range(at: 2), in: text).flatMap { Int(text[$0]) } ?? 0

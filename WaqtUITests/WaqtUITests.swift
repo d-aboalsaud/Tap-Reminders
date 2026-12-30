@@ -389,10 +389,10 @@ final class WaqtUITests: XCTestCase {
         goToTab("Reminders")
         let row = app.staticTexts["done action check"].firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5))
-        // Rows in the Done section aren't links; Upcoming rows open the editor.
+        // Only a done reminder's page offers this.
         row.tap()
-        XCTAssertFalse(app.navigationBars["Edit"].waitForExistence(timeout: 2),
-                       "reminder still in Upcoming after tapping Done on its notification")
+        XCTAssertTrue(app.buttons["Remind again"].waitForExistence(timeout: 4),
+                      "reminder not done after tapping Done on its notification")
     }
 
     func test6b_arrivingAtPlaceFires() throws {

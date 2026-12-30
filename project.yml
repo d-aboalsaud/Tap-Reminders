@@ -28,6 +28,9 @@ targets:
     sources:
       - path: NotifContent
       - path: Waqt/Support/WaqtLogo.swift
+    dependencies:
+      # Importing it isn't enough: unlinked, the expanded notification crashes.
+      - sdk: UserNotificationsUI.framework
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.tap.reminders.notifcontent
